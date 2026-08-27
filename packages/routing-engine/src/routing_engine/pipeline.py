@@ -62,6 +62,7 @@ class DropReason(enum.StrEnum):
 
     MALFORMED = "frame could not be decoded"
     DUPLICATE = "already seen this message id"
+    OWN_ECHO = "this node sent this frame"
     REPLAY = "sequence number is stale for this source"
     UNSIGNED = "policy requires a signature and there is none"
     UNKNOWN_SENDER = "no public key held for this source"
@@ -300,6 +301,18 @@ class ReceivePipeline:
         # 2. Deduplicate
         if not self._dedup.add(frame.message_id):
             return self._drop(DropReason.DUPLICATE, frame.message_id.hex())
+
+        # 2b. Discard our own transmissions coming back at us.
+        #
+        # Several bearers echo: a UDP broadcast returns on the same socket, a
+        # BLE mesh reflects through a neighbour, a MeshCore channel can hear
+        # itself.  Without this check a gateway processes its own outbound
+        # emergency report as an inbound one - opening an incident against
+        # itself and acknowledging itself, which is exactly what a live run of
+        # the service did before this was added.  The relay path already
+        # guarded against this; the delivery path did not.
+        if frame.source_id == self.identity.node_id:
+            return self._drop(DropReason.OWN_ECHO, frame.message_id.hex())
 
         # An IDENTITY frame is self-certifying: it carries the key that signs
         # it, so it is learned before verification rather than after.  The node

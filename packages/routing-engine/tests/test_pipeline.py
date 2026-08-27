@@ -537,3 +537,38 @@ async def test_counters_track_every_outcome(
         assert pipeline.counters[str(DropReason.MALFORMED)] == 1
     finally:
         await registry.stop()  # type: ignore[attr-defined]
+
+
+async def test_our_own_frame_echoed_back_is_discarded(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    """Found by running the gateway for real.
+
+    A UDP broadcast returns on the same socket, a BLE mesh reflects through a
+    neighbour, a MeshCore channel can hear itself. Without this guard the
+    gateway processed its own outbound emergency report as an inbound one:
+    it opened an incident against itself and acknowledged itself.
+    """
+    pipeline, delivered, registry = await build_pipeline(medium, identity)
+    try:
+        own = frame_for(identity)
+        result = await pipeline.process(inbound(own))
+        assert result.dropped is DropReason.OWN_ECHO
+        assert delivered == []
+        assert not result.relayed
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]
+
+
+async def test_an_echo_of_someone_elses_frame_is_still_delivered(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    """The guard must key on our own node id, not on the transport echoing."""
+    sender = DeviceIdentity.generate()
+    pipeline, delivered, registry = await build_pipeline(medium, identity)
+    try:
+        pipeline.directory.learn(sender.public_key)
+        assert (await pipeline.process(inbound(frame_for(sender)))).accepted
+        assert len(delivered) == 1
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]

@@ -385,6 +385,12 @@ class MessagingService {
       return; // the mesh floods; this is the hottest path in the app
     }
 
+    // Discard our own transmissions coming back at us. Several bearers echo -
+    // a BLE mesh reflects through a neighbour, a MeshCore channel can hear
+    // itself - and without this the handset would show the user their own
+    // report as an incoming message.
+    if (shortId(frame.sourceId) == shortId(_identity.nodeId)) return;
+
     // An IDENTITY frame is self-certifying: it carries the key that signs it.
     // The node-id check is what stops that from being a hole.
     if (frame.messageType == MessageType.identity && frame.isSigned) {
@@ -422,8 +428,7 @@ class MessagingService {
 
     // Carry what we relay, so this handset can bridge a partition when it later
     // moves within range of a peer it could not reach before.
-    final ourOwn = shortId(frame.sourceId) == shortId(_identity.nodeId);
-    if (frame.isRelayAllowed && !ourOwn && !(forUs && !frame.isBroadcast)) {
+    if (frame.isRelayAllowed && !(forUs && !frame.isBroadcast)) {
       final hopped = frame.withHop();
       await _store.put(
         StoredMessage(
