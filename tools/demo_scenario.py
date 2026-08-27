@@ -79,7 +79,7 @@ from routing_engine import (  # noqa: E402
     RoutingEngine,
     UnknownSenderPolicy,
 )
-from transport_core import TransportKind, TransportRegistry  # noqa: E402
+from transport_core import TransportRegistry  # noqa: E402
 
 STEP = 0
 
@@ -148,9 +148,7 @@ class Citizen:
                 category=Category.MEDICAL,
                 sequence=sequence,
                 location=Location(latitude, longitude, 8.0),
-                payload=EmergencyPayload(
-                    description=description, people_affected=2
-                ).encode(),
+                payload=EmergencyPayload(description=description, people_affected=2).encode(),
                 flags=Flags.RELAY_OK | Flags.REQUEST_ACK,
             )
         )
@@ -158,7 +156,7 @@ class Citizen:
         return frame
 
     def status_of(self, message_id: bytes) -> MessageStatus | None:
-        entry = self.outbox._store.get(message_id)  # noqa: SLF001 - demo introspection
+        entry = self.outbox._store.get(message_id)
         return None if entry is None else entry.status
 
 
@@ -243,8 +241,8 @@ async def run() -> int:
         data_dir=data_dir,
         keystore_passphrase="demo-passphrase",
         api_token="demo-token",
-        enable_meshcore=False,   # we attach the radio by hand, below
-        enable_ip=False,         # requirement: no IP anywhere in this scenario
+        enable_meshcore=False,  # we attach the radio by hand, below
+        enable_ip=False,  # requirement: no IP anywhere in this scenario
         enable_airlink=False,
         outbox_tick_seconds=0.5,
     )
@@ -259,9 +257,7 @@ async def run() -> int:
     try:
         # --- step 3 --------------------------------------------------------
         step("Citizen A makes a medical P1 report.")
-        frame = alice.report_emergency(
-            "Beknelling onder puin, twee personen", 52.37021, 4.89516
-        )
+        frame = alice.report_emergency("Beknelling onder puin, twee personen", 52.37021, 4.89516)
         encoded = frame.encode()
         detail(f"message id     {short_id(frame.message_id)}")
         detail(f"priority       {frame.priority.name} / {frame.category.name}")
@@ -275,8 +271,7 @@ async def run() -> int:
         step("The report travels over Bluetooth to Citizen B and the bridge.")
         heard = await wait_for(
             lambda: any(
-                short_id(m.frame.message_id) == short_id(frame.message_id)
-                for m in bob.received
+                short_id(m.frame.message_id) == short_id(frame.message_id) for m in bob.received
             ),
             timeout=10.0,
             description="citizen B to hear the report",
@@ -293,9 +288,7 @@ async def run() -> int:
         # --- steps 5 and 6 -------------------------------------------------
         step("The AirLink bridge hands the report to MeshCore, which carries it over LoRa.")
         await wait_for(
-            lambda: any(
-                dt == 0xFF10 for _, dt, _ in citizen_radio.sent_datagrams
-            ),
+            lambda: any(dt == 0xFF10 for _, dt, _ in citizen_radio.sent_datagrams),
             timeout=10.0,
             description="the bridge to transmit on MeshCore",
         )
@@ -351,9 +344,7 @@ async def run() -> int:
         # --- step 10 -------------------------------------------------------
         step("The ACK returns over the same route.")
         await wait_for(
-            lambda: any(
-                m.frame.message_type is MessageType.ACK for m in alice.received
-            ),
+            lambda: any(m.frame.message_type is MessageType.ACK for m in alice.received),
             timeout=20.0,
             description="the ACK to reach citizen A",
         )
@@ -380,16 +371,20 @@ async def run() -> int:
         print("\n\033[1mWhat this run demonstrated\033[0m")
         network = gateway.network_status()
         print(f"  gateway node id            {network['node_id']}")
-        print(f"  transports available       "
-              f"{[t['kind'] for t in network['transports'] if t['status'] == 'CONNECTED']}")
-        print(f"  IP used anywhere           no")
+        print(
+            f"  transports available       "
+            f"{[t['kind'] for t in network['transports'] if t['status'] == 'CONNECTED']}"
+        )
+        print("  IP used anywhere           no")
         print(f"  frames handled by gateway  {network['pipeline']['received']}")
         print(f"  incidents open             {network['statistics']['incidents_open']}")
         print(f"  AirLink                    {network['airlink']['summary'][:60]}...")
         print(f"\n  gateway data written to    {data_dir}")
-        print("  start the dashboard with:  REMP_DATA_DIR=%s "
-              "REMP_KEYSTORE_PASSPHRASE=demo-passphrase REMP_API_TOKEN=demo-token "
-              "python -m gateway.main" % data_dir)
+        print(
+            f"  start the dashboard with:  REMP_DATA_DIR={data_dir} "
+            "REMP_KEYSTORE_PASSPHRASE=demo-passphrase REMP_API_TOKEN=demo-token "
+            "python -m gateway.main"
+        )
 
         return 0 if status is MessageStatus.ACKNOWLEDGED else 1
     finally:

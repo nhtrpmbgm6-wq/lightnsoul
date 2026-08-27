@@ -185,13 +185,9 @@ class GatewayService:
             )
 
         if self.config.enable_ip:
-            self._register(
-                IPTransport(IPMode.LAN, udp_port=self.config.ip_udp_port)
-            )
+            self._register(IPTransport(IPMode.LAN, udp_port=self.config.ip_udp_port))
         else:
-            self._register(
-                TransportUnavailable(TransportKind.IP, "disabled by configuration")
-            )
+            self._register(TransportUnavailable(TransportKind.IP, "disabled by configuration"))
 
         if self.config.enable_airlink:
             self._airlink_mesh = AirLinkMeshSimulator()
@@ -200,9 +196,7 @@ class GatewayService:
             )
             self._register(AirLinkTransport(backend))
         else:
-            self._register(
-                AirLinkTransport(NullAirLinkBackend(AIRLINK_STATUS_SUMMARY))
-            )
+            self._register(AirLinkTransport(NullAirLinkBackend(AIRLINK_STATUS_SUMMARY)))
 
         for kind, reason in PLANNED_TRANSPORTS.items():
             self._register(TransportUnavailable(kind, reason))
@@ -392,17 +386,20 @@ class GatewayService:
         return frame
 
     async def acknowledge(
-        self, message_id: str, *, kind: AckKind = AckKind.ACKNOWLEDGED, note: str = "",
-        actor: str = "operator", role: str = ""
+        self,
+        message_id: str,
+        *,
+        kind: AckKind = AckKind.ACKNOWLEDGED,
+        note: str = "",
+        actor: str = "operator",
+        role: str = "",
     ) -> Frame | None:
         """Send an ACK back to the originator of a stored message.
 
         This is step 9-11 of the demonstration scenario: the operator confirms
         receipt and the citizen's handset shows MELDING ONTVANGEN.
         """
-        row = self.db.query_one(
-            "SELECT frame FROM messages WHERE message_id = ?", (message_id,)
-        )
+        row = self.db.query_one("SELECT frame FROM messages WHERE message_id = ?", (message_id,))
         if row is None:
             return None
         original = Frame.decode(row["frame"])
@@ -421,11 +418,11 @@ class GatewayService:
         )
         return ack
 
-    async def forward(self, message_id: str, *, actor: str = "operator", role: str = "") -> Frame | None:
+    async def forward(
+        self, message_id: str, *, actor: str = "operator", role: str = ""
+    ) -> Frame | None:
         """Re-inject a stored message into the mesh with a fresh hop budget."""
-        row = self.db.query_one(
-            "SELECT frame FROM messages WHERE message_id = ?", (message_id,)
-        )
+        row = self.db.query_one("SELECT frame FROM messages WHERE message_id = ?", (message_id,))
         if row is None:
             return None
         original = Frame.decode(row["frame"])
@@ -443,9 +440,7 @@ class GatewayService:
         forwarded = original.with_hop()
         self.outbox.enqueue(forwarded)
         self.outbox.mark_forwarded(original.message_id, TransportKind.MESHCORE_BLE)
-        self.repository.audit(
-            "message.forward", actor=actor, role=role, subject=message_id
-        )
+        self.repository.audit("message.forward", actor=actor, role=role, subject=message_id)
         self.events.publish("message.forwarded", {"message_id": message_id})
         return forwarded
 

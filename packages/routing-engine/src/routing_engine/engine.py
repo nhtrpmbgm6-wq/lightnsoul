@@ -116,7 +116,9 @@ class RoutingEngine:
         logger.debug("%s", plan.explain())
         return plan
 
-    async def dispatch(self, frame: Frame, frame_bytes: bytes | None = None) -> tuple[RoutePlan, list[TransportKind]]:
+    async def dispatch(
+        self, frame: Frame, frame_bytes: bytes | None = None
+    ) -> tuple[RoutePlan, list[TransportKind]]:
         """Plan and send.  Returns the plan and the transports that accepted it.
 
         Sends are attempted on every chosen transport even if an earlier one

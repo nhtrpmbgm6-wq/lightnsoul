@@ -9,7 +9,6 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from remp import Category, Flags, Frame, MessageType, Priority, derive_message_id
 from remp.constants import REMP_EPOCH
-
 from remp_crypto import (
     DeduplicationCache,
     DeviceIdentity,

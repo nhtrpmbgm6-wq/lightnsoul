@@ -5,7 +5,6 @@ from __future__ import annotations
 import dataclasses
 import time
 
-import pytest
 from remp import (
     AckKind,
     AckPayload,
@@ -23,8 +22,6 @@ from remp_crypto import (
     SequenceCounter,
     encrypt_payload,
 )
-from transport_core import InboundFrame, TransportKind, VirtualMedium
-
 from routing_engine import (
     DropReason,
     KeyDirectory,
@@ -34,6 +31,7 @@ from routing_engine import (
     UnknownSenderPolicy,
 )
 from routing_helpers import frame_for, make_transport, registry_with
+from transport_core import InboundFrame, TransportKind, VirtualMedium
 
 
 async def build_pipeline(
@@ -220,7 +218,7 @@ async def test_replay_of_an_old_signed_frame_is_rejected(
 async def test_unsigned_frames_are_dropped_for_priorities_that_require_signing(
     medium: VirtualMedium, identity: DeviceIdentity
 ) -> None:
-    pipeline, delivered, registry = await build_pipeline(medium, identity)
+    pipeline, _delivered, registry = await build_pipeline(medium, identity)
     try:
         unsigned = frame_for(DeviceIdentity.generate(), priority=Priority.P1, sign=False)
         assert (await pipeline.process(inbound(unsigned))).dropped is DropReason.UNSIGNED
@@ -250,9 +248,9 @@ async def test_identity_frames_teach_the_directory(
     pipeline, _, registry = await build_pipeline(medium, identity)
     try:
         counter = SequenceCounter()
-        announcement = ReceivePipeline(
-            sender, pipeline.engine
-        ).build_identity_announcement(counter, "Burger B", role=0)
+        announcement = ReceivePipeline(sender, pipeline.engine).build_identity_announcement(
+            counter, "Burger B", role=0
+        )
         await pipeline.process(inbound(announcement))
         assert pipeline.directory.get(sender.node_id) is not None
         assert pipeline.directory.name_of(sender.node_id) == "Burger B"
@@ -372,9 +370,7 @@ async def test_encrypted_payload_is_opened_with_a_held_group_key(
     pipeline, delivered, registry = await build_pipeline(medium, identity, group_keys=[key])
     try:
         pipeline.directory.learn(sender.public_key)
-        sealed = sender.sign_frame(
-            encrypt_payload(frame_for(sender, sign=False), key)
-        )
+        sealed = sender.sign_frame(encrypt_payload(frame_for(sender, sign=False), key))
         assert (await pipeline.process(inbound(sealed))).accepted
         assert delivered[0].frame.payload == b"hulp"
     finally:
@@ -427,7 +423,7 @@ async def test_a_frame_addressed_to_us_is_not_relayed_onward(
     medium: VirtualMedium, identity: DeviceIdentity
 ) -> None:
     sender = DeviceIdentity.generate()
-    pipeline, delivered, registry = await build_pipeline(medium, identity)
+    pipeline, _delivered, registry = await build_pipeline(medium, identity)
     try:
         pipeline.directory.learn(sender.public_key)
         frame = frame_for(sender, destination=identity.node_id)
@@ -462,9 +458,7 @@ async def test_relaying_can_be_switched_off(
     pipeline, _, registry = await build_pipeline(medium, identity, relay_enabled=False)
     try:
         pipeline.directory.learn(sender.public_key)
-        result = await pipeline.process(
-            inbound(frame_for(sender, destination=elsewhere.node_id))
-        )
+        result = await pipeline.process(inbound(frame_for(sender, destination=elsewhere.node_id)))
         assert not result.relayed
     finally:
         await registry.stop()  # type: ignore[attr-defined]
@@ -493,7 +487,9 @@ async def test_build_ack_is_addressed_back_and_inherits_priority(
     pipeline, _, registry = await build_pipeline(medium, identity)
     try:
         original = frame_for(sender, priority=Priority.P1, request_ack=True)
-        ack = pipeline.build_ack(original, AckKind.ACKNOWLEDGED, SequenceCounter(), "eenheid onderweg")
+        ack = pipeline.build_ack(
+            original, AckKind.ACKNOWLEDGED, SequenceCounter(), "eenheid onderweg"
+        )
         assert ack.message_type is MessageType.ACK
         assert ack.destination_id == sender.node_id
         assert ack.priority is Priority.P1
@@ -534,9 +530,7 @@ async def test_counters_track_every_outcome(
         frame = frame_for(sender)
         await pipeline.process(inbound(frame))
         await pipeline.process(inbound(frame))
-        await pipeline.process(
-            InboundFrame(payload=b"junk", transport=TransportKind.AIRLINK)
-        )
+        await pipeline.process(InboundFrame(payload=b"junk", transport=TransportKind.AIRLINK))
         assert pipeline.counters["received"] == 3
         assert pipeline.counters["accepted"] == 1
         assert pipeline.counters[str(DropReason.DUPLICATE)] == 1

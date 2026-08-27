@@ -1,0 +1,186 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python packages, gateway and simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check packages apps/gateway simulator tools
+
+      - name: Format check
+        run: ruff format --check packages apps/gateway simulator tools
+
+      - name: Type check
+        run: mypy packages/remp-protocol/src packages/crypto/src
+
+      - name: Test
+        run: pytest -q
+
+      - name: Simulator smoke run
+        run: python -m remp_simulator --scenario smoke --quiet
+        env:
+          PYTHONPATH: >-
+            packages/remp-protocol/src:packages/crypto/src:packages/transport-core/src:packages/routing-engine/src:simulator/src
+
+      - name: End-to-end demonstration scenario
+        run: python tools/demo_scenario.py
+
+  vectors:
+    name: Protocol vectors are current
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && python -m pip install cryptography
+      - name: Regenerate and diff
+        # The vectors bind the Python and Dart codecs together. If a protocol
+        # change lands without regenerating them, the two implementations can
+        # drift silently - so a stale file fails the build.
+        run: |
+          python tools/generate_vectors.py
+          git diff --exit-code docs/protocol/vectors/ \
+            || (echo "::error::Protocol vectors are out of date. Run python tools/generate_vectors.py and commit the result." && exit 1)
+
+  dart:
+    name: Dart protocol port
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - working-directory: apps/mobile/packages/remp
+        run: dart pub get
+      - name: Analyze
+        working-directory: apps/mobile/packages/remp
+        run: dart analyze --fatal-infos
+      - name: Format check
+        working-directory: apps/mobile/packages/remp
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Test against the shared golden vectors
+        working-directory: apps/mobile/packages/remp
+        run: dart test
+
+  flutter:
+    name: Flutter app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: apps/mobile
+        run: flutter pub get
+      - name: Analyze
+        working-directory: apps/mobile
+        run: flutter analyze
+      - name: Test
+        working-directory: apps/mobile
+        run: flutter test
+
+  android:
+    name: Android build
+    runs-on: ubuntu-latest
+    needs: [dart, flutter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build APK
+        working-directory: apps/mobile
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remp-android
+          path: apps/mobile/build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    name: iOS build
+    runs-on: macos-latest
+    needs: [dart, flutter]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - working-directory: apps/mobile
+        run: flutter pub get
+      - name: Build (no code signing)
+        # Unsigned on CI: signing needs an Apple Developer identity, which a
+        # public build cannot hold. A signed build is produced from the release
+        # runbook in docs/operations/DEPLOYMENT.md.
+        working-directory: apps/mobile
+        run: flutter build ios --release --no-codesign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: remp-ios-app
+          path: apps/mobile/build/ios/iphoneos/Runner.app
+
+  gateway-image:
+    name: Gateway container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/gateway/Dockerfile
+          # arm64 for the Raspberry Pi 5, amd64 for a mini-PC. Both are real
+          # deployment targets, so both are built.
+          platforms: linux/amd64,linux/arm64
+          push: false
+          tags: remp-gateway:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  simulation:
+    name: Stress scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
+      - name: Run every stress scenario
+        run: python -m remp_simulator --all-stress --minutes 8 --json simulation-results.json --quiet
+        env:
+          PYTHONPATH: >-
+            packages/remp-protocol/src:packages/crypto/src:packages/transport-core/src:packages/routing-engine/src:simulator/src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simulation-results
+          path: simulation-results.json

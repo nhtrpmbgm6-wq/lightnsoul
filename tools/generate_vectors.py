@@ -186,17 +186,27 @@ def build() -> dict[str, object]:
     payloads = [
         {
             "name": "emergency",
-            "encoded_hex": EmergencyPayload(
-                description="Beknelling onder puin", people_affected=2
-            ).encode().hex(),
-            "fields": {"description": "Beknelling onder puin", "people_affected": 2, "case_id_hex": ""},
+            "encoded_hex": EmergencyPayload(description="Beknelling onder puin", people_affected=2)
+            .encode()
+            .hex(),
+            "fields": {
+                "description": "Beknelling onder puin",
+                "people_affected": 2,
+                "case_id_hex": "",
+            },
         },
         {
             "name": "emergency-with-case",
             "encoded_hex": EmergencyPayload(
                 description="update", people_affected=0, case_id=bytes.fromhex("1122334455667788")
-            ).encode().hex(),
-            "fields": {"description": "update", "people_affected": 0, "case_id_hex": "1122334455667788"},
+            )
+            .encode()
+            .hex(),
+            "fields": {
+                "description": "update",
+                "people_affected": 0,
+                "case_id_hex": "1122334455667788",
+            },
         },
         {
             "name": "ack",
@@ -204,8 +214,14 @@ def build() -> dict[str, object]:
                 kind=AckKind.RECEIVED,
                 reference_id=bytes.fromhex("0102030405060708"),
                 note="ontvangen",
-            ).encode().hex(),
-            "fields": {"kind": "RECEIVED", "reference_id_hex": "0102030405060708", "note": "ontvangen"},
+            )
+            .encode()
+            .hex(),
+            "fields": {
+                "kind": "RECEIVED",
+                "reference_id_hex": "0102030405060708",
+                "note": "ontvangen",
+            },
         },
         {
             "name": "status",
@@ -215,7 +231,9 @@ def build() -> dict[str, object]:
                 priority=Priority.P1,
                 category=Category.MEDICAL,
                 note="ambulance 17",
-            ).encode().hex(),
+            )
+            .encode()
+            .hex(),
             "fields": {
                 "case_id_hex": "0102030405060708",
                 "status": "DISPATCHED",
@@ -228,7 +246,9 @@ def build() -> dict[str, object]:
             "name": "presence",
             "encoded_hex": PresencePayload(
                 battery_percent=64, capabilities=0x0003, role=1, display_name="Steunpunt Noord"
-            ).encode().hex(),
+            )
+            .encode()
+            .hex(),
             "fields": {
                 "battery_percent": 64,
                 "capabilities": 3,
@@ -240,7 +260,9 @@ def build() -> dict[str, object]:
             "name": "identity",
             "encoded_hex": IdentityPayload(
                 public_key=identity.public_key, role=2, display_name="DARES PA0XYZ"
-            ).encode().hex(),
+            )
+            .encode()
+            .hex(),
             "fields": {
                 "public_key_hex": identity.public_key.hex(),
                 "role": 2,

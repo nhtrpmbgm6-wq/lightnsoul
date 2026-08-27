@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import itertools
+
 import pytest
 from remp import Priority
 from remp_crypto import DeviceIdentity
+from routing_engine import RejectionReason, RoutingEngine
+from routing_engine.policy import DEFAULT_POLICIES
+from routing_helpers import frame_for, make_transport, registry_with
 from transport_core import (
     EnergyCost,
     Reachability,
@@ -13,11 +18,6 @@ from transport_core import (
     TransportUnavailable,
     VirtualMedium,
 )
-
-from routing_engine import RejectionReason, RoutingEngine
-from routing_engine.policy import DEFAULT_POLICIES
-
-from routing_helpers import frame_for, make_transport, registry_with
 
 
 async def test_p1_fans_out_across_three_transports(
@@ -259,7 +259,7 @@ def test_every_priority_has_a_policy(priority: Priority) -> None:
 def test_policies_are_monotonic_in_urgency() -> None:
     """A more urgent class may never be allowed less than a less urgent one."""
     order = [Priority.P1, Priority.P2, Priority.P3, Priority.P4]
-    for higher, lower in zip(order, order[1:], strict=False):
+    for higher, lower in itertools.pairwise(order):
         assert DEFAULT_POLICIES[higher].max_parallel_transports >= (
             DEFAULT_POLICIES[lower].max_parallel_transports
         )

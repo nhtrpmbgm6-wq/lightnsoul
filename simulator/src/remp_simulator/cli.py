@@ -1,9 +1,9 @@
 """Command line for the simulator.
 
-    python -m remp_simulator                     # the reference scenario
-    python -m remp_simulator --scenario smoke
-    python -m remp_simulator --all-stress --json results.json
-    python -m remp_simulator --demo              # the demonstration scenario
+python -m remp_simulator                     # the reference scenario
+python -m remp_simulator --scenario smoke
+python -m remp_simulator --all-stress --json results.json
+python -m remp_simulator --demo              # the demonstration scenario
 """
 
 from __future__ import annotations
@@ -34,7 +34,9 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--scenario", choices=sorted(SCENARIOS), default="reference",
+        "--scenario",
+        choices=sorted(SCENARIOS),
+        default="reference",
         help="which scenario to run (default: reference)",
     )
     parser.add_argument("--all-stress", action="store_true", help="run every stress scenario")
@@ -71,8 +73,10 @@ def main(argv: list[str] | None = None) -> int:
         results[name] = metrics.summary()
         if not args.quiet:
             print(f"\n=== {name} " + "=" * (60 - len(name)))
-            print(f"nodes: {scenario.total_nodes}  area: {scenario.area_m:.0f} m  "
-                  f"airlink range: {scenario.airlink_range_m:.0f} m")
+            print(
+                f"nodes: {scenario.total_nodes}  area: {scenario.area_m:.0f} m  "
+                f"airlink range: {scenario.airlink_range_m:.0f} m"
+            )
             print(metrics.render())
 
     if args.json:

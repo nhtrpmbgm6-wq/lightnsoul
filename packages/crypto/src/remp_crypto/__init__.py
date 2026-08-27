@@ -21,15 +21,15 @@ from .keystore import FileKeyStore, KeyStore, KeyStoreError, MemoryKeyStore
 from .replay import DeduplicationCache, ReplayGuard, SequenceCounter
 
 __all__ = [
+    "ENCRYPTION_OVERHEAD",
+    "MESHCORE_PUBLIC_CHANNEL_KEY",
     "DeduplicationCache",
     "DeviceIdentity",
-    "ENCRYPTION_OVERHEAD",
     "FileKeyStore",
     "GroupKey",
     "GroupKeyError",
     "KeyStore",
     "KeyStoreError",
-    "MESHCORE_PUBLIC_CHANNEL_KEY",
     "MemoryKeyStore",
     "PublicIdentity",
     "ReplayGuard",

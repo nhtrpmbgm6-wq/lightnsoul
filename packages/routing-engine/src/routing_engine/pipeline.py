@@ -442,14 +442,14 @@ class ReceivePipeline:
             priority=for_message.priority,
             category=for_message.category,
             sequence=seq,
-            payload=AckPayload(
-                kind=kind, reference_id=for_message.message_id, note=note
-            ).encode(),
+            payload=AckPayload(kind=kind, reference_id=for_message.message_id, note=note).encode(),
             flags=Flags.RELAY_OK,
         )
         return self.identity.sign_frame(ack)
 
-    def build_identity_announcement(self, sequence: SequenceCounter, display_name: str, role: int) -> Frame:
+    def build_identity_announcement(
+        self, sequence: SequenceCounter, display_name: str, role: int
+    ) -> Frame:
         now = int(self._clock())
         seq = sequence.next()
         frame = Frame(

@@ -40,7 +40,7 @@ class DeduplicationCache:
     a flood cannot exhaust a handset's memory.
     """
 
-    __slots__ = ("_entries", "_capacity", "_ttl_seconds", "_clock")
+    __slots__ = ("_capacity", "_clock", "_entries", "_ttl_seconds")
 
     def __init__(
         self,
@@ -61,7 +61,7 @@ class DeduplicationCache:
     def _expire(self) -> None:
         cutoff = self._now() - self._ttl_seconds
         while self._entries:
-            oldest_id, seen_at = next(iter(self._entries.items()))
+            _oldest_id, seen_at = next(iter(self._entries.items()))
             if seen_at >= cutoff:
                 break
             self._entries.popitem(last=False)
@@ -117,7 +117,7 @@ class ReplayGuard:
     case - re-injecting yesterday's P1 call into a network that has moved on.
     """
 
-    __slots__ = ("_windows", "_window_size")
+    __slots__ = ("_window_size", "_windows")
 
     def __init__(self, window_size: int = DEFAULT_WINDOW) -> None:
         if not 1 <= window_size <= 4096:
@@ -189,7 +189,7 @@ class SequenceCounter:
     look like replays to every peer that already saw them.
     """
 
-    __slots__ = ("_value", "_reboot_gap")
+    __slots__ = ("_reboot_gap", "_value")
 
     def __init__(self, value: int = 0, reboot_gap: int = 16) -> None:
         self._value = value

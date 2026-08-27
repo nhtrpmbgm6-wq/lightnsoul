@@ -128,7 +128,9 @@ class CompanionClient:
         with contextlib.suppress(Exception):
             await self.link.close()
 
-    async def run_with_reconnect(self, initial_backoff: float = 1.0, max_backoff: float = 60.0) -> None:
+    async def run_with_reconnect(
+        self, initial_backoff: float = 1.0, max_backoff: float = 60.0
+    ) -> None:
         """Keep the radio connected forever, backing off between attempts.
 
         Intended to be run as a supervised task.  It never raises: a companion
@@ -139,7 +141,12 @@ class CompanionClient:
         while True:
             if await self.connect():
                 backoff = initial_backoff
-                while self.connected and self.link.is_open:
+                # Poll rather than wait on an event: a companion link can die
+                # without telling anyone - the radio is unplugged, the battery
+                # goes flat, the BLE stack drops the connection silently - so
+                # there is no event to wait for. A one-second poll is the
+                # cheapest reliable way to notice.
+                while self.connected and self.link.is_open:  # noqa: ASYNC110
                     await asyncio.sleep(1.0)
                 logger.info("MeshCore companion link dropped; reconnecting")
                 self.connected = False
@@ -198,9 +205,7 @@ class CompanionClient:
         limit = min(count, self.device_info.max_channels or count) if self.device_info else count
         for index in range(limit):
             with contextlib.suppress(TimeoutError, mc.MeshCoreProtocolError):
-                info = await self._command(
-                    mc.build_get_channel(index), {mc.Response.CHANNEL_INFO}
-                )
+                info = await self._command(mc.build_get_channel(index), {mc.Response.CHANNEL_INFO})
                 if isinstance(info, mc.ChannelInfo):
                     self.channels[index] = info
         return self.channels
@@ -233,9 +238,7 @@ class CompanionClient:
                 return index
         return None
 
-    async def send_channel_data(
-        self, channel_index: int, data_type: int, payload: bytes
-    ) -> bool:
+    async def send_channel_data(self, channel_index: int, data_type: int, payload: bytes) -> bool:
         """Transmit a binary datagram - how a REMP frame leaves for the LoRa mesh."""
         try:
             await self._command(

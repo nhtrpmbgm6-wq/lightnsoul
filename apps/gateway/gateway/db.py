@@ -222,9 +222,7 @@ class SealedStore:
             return None
         data = plaintext.encode("utf-8") if isinstance(plaintext, str) else plaintext
         nonce = os.urandom(12)
-        return nonce + ChaCha20Poly1305(self._key).encrypt(
-            nonce, data, row_id.encode("utf-8")
-        )
+        return nonce + ChaCha20Poly1305(self._key).encrypt(nonce, data, row_id.encode("utf-8"))
 
     def open(self, sealed: bytes | None, row_id: str) -> bytes | None:
         if sealed is None:
@@ -258,9 +256,7 @@ class Database:
         self.path = Path(path)
         self.sealed = sealed
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._connection = sqlite3.connect(
-            self.path, check_same_thread=False, isolation_level=None
-        )
+        self._connection = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None)
         self._connection.row_factory = sqlite3.Row
         self._connection.executescript(SCHEMA)
         self._record_schema_version()
@@ -322,7 +318,9 @@ class Database:
 
     # ---- retention ----------------------------------------------------------
 
-    def apply_retention(self, message_days: int, audit_days: int, now: float | None = None) -> dict[str, int]:
+    def apply_retention(
+        self, message_days: int, audit_days: int, now: float | None = None
+    ) -> dict[str, int]:
         """Delete data past its retention window.
 
         Only terminal messages are deleted: a message still being retried is

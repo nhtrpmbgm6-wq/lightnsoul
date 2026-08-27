@@ -16,8 +16,8 @@ from .policy import DEFAULT_POLICIES, PriorityPolicy, backoff_delay, policy_for
 from .scoring import Candidate, RejectionReason, score_transport
 
 __all__ = [
-    "Candidate",
     "DEFAULT_POLICIES",
+    "Candidate",
     "DropReason",
     "KeyDirectory",
     "MemoryMessageStore",

@@ -1,0 +1,37 @@
+line-length = 100
+target-version = "py311"
+
+exclude = [".venv", "apps/mobile", "docs"]
+
+[lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "RUF", "ASYNC"]
+ignore = [
+    # Assert is the right tool in tests and in the module-level invariants this
+    # codebase uses to pin struct sizes.
+    "S101",
+    # Long docstring lines in protocol tables are more readable unwrapped.
+    "E501",
+    # `async def receive(timeout: float | None)` is a deliberate part of the
+    # TransportProvider contract: every bearer must expose the same shape, and
+    # pushing the timeout to each call site would spread `asyncio.timeout`
+    # blocks through the routing engine for no gain.
+    "ASYNC109",
+    # PermissionDenied and FrameTooLargeForTransport read correctly at their
+    # call sites; appending "Error" to satisfy a naming rule would be churn.
+    "N818",
+]
+
+[lint.per-file-ignores]
+# FastAPI dependency and parameter markers are function calls in defaults by
+# design; that is the framework's contract, not a mistake.
+"apps/gateway/gateway/api.py" = ["B008"]
+# sqlite3.Row does not support `in row` for column names - `in row.keys()` is
+# required, not a style choice.
+"apps/gateway/gateway/store.py" = ["SIM118"]
+# Tests reach into private state on purpose to drive branches that cannot be
+# reached through the public API (a node-id collision, for example).
+"**/tests/*" = ["SLF001", "N802", "B011"]
+"tools/*" = ["SLF001"]
+
+[format]
+quote-style = "double"

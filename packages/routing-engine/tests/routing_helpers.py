@@ -11,7 +11,6 @@ from transport_core import (
     EnergyCost,
     MockTransport,
     Reachability,
-    TransportCapabilities,
     TransportKind,
     TransportRegistry,
     VirtualMedium,

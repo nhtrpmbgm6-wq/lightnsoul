@@ -7,11 +7,10 @@ import random
 import pytest
 from remp import MessageStatus, Priority
 from remp_crypto import DeviceIdentity
-from transport_core import TransportKind, VirtualMedium
-
 from routing_engine import MemoryMessageStore, Outbox, RoutingEngine
 from routing_engine.policy import DEFAULT_POLICIES, backoff_delay
 from routing_helpers import frame_for, make_transport, registry_with
+from transport_core import TransportKind, VirtualMedium
 
 
 class FakeClock:
@@ -172,7 +171,9 @@ async def test_a_message_that_becomes_sendable_later_goes_out(
     transport = make_transport(TransportKind.AIRLINK, medium)
     registry = await registry_with(transport)
     clock = FakeClock()
-    outbox = Outbox(MemoryMessageStore(), RoutingEngine(registry), clock=clock, rng=random.Random(1))
+    outbox = Outbox(
+        MemoryMessageStore(), RoutingEngine(registry), clock=clock, rng=random.Random(1)
+    )
     try:
         transport.fail("out of range")
         entry = outbox.enqueue(frame_for(identity, priority=Priority.P1))

@@ -181,8 +181,8 @@ class FileKeyStore(KeyStore):
 
     def load_identity(self) -> DeviceIdentity | None:
         seed_hex = self._read().get("identity")
-        return None if seed_hex is None else DeviceIdentity.from_private_bytes(
-            bytes.fromhex(seed_hex)
+        return (
+            None if seed_hex is None else DeviceIdentity.from_private_bytes(bytes.fromhex(seed_hex))
         )
 
     def store_identity(self, identity: DeviceIdentity) -> None:

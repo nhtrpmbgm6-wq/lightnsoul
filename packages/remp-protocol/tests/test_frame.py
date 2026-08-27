@@ -134,8 +134,9 @@ def test_unknown_version_is_rejected() -> None:
     raw = bytearray(make_frame().encode())
     raw[0] = (9 << 4) | (raw[0] & 0x0F)
     # Recompute the CRC so the version check, not the checksum, is what fires.
-    from remp.crc import crc16
     import struct
+
+    from remp.crc import crc16
 
     body = bytes(raw[:-2])
     raw[-2:] = struct.pack("<H", crc16(body))

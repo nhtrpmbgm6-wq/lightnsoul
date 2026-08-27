@@ -122,7 +122,7 @@ class Reassembler:
     half-received bulletins.
     """
 
-    __slots__ = ("_pending", "_max_pending", "_timeout", "_clock", "dropped_incomplete")
+    __slots__ = ("_clock", "_max_pending", "_pending", "_timeout", "dropped_incomplete")
 
     def __init__(
         self,

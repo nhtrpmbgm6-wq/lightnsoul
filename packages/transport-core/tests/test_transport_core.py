@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from remp import Category, DecodeError, Frame, MessageType, Priority
 from remp.constants import REMP_EPOCH
-
 from transport_core import (
     EnergyCost,
     FrameTooLargeForTransport,
@@ -183,7 +180,7 @@ async def test_mock_transport_delivers_between_peers() -> None:
 
 
 async def test_sender_does_not_hear_itself() -> None:
-    _, a, b = await make_pair()
+    _, a, _b = await make_pair()
     await a.send(sample_frame())
     assert await a.receive(timeout=0.2) is None
 
@@ -227,7 +224,7 @@ async def test_out_of_range_nodes_cannot_hear_each_other() -> None:
 
 
 async def test_a_failed_node_stops_transmitting() -> None:
-    _, a, b = await make_pair()
+    _, a, _b = await make_pair()
     a.fail("battery flat")
     with pytest.raises(NotConnectedError):
         await a.send(sample_frame())
@@ -329,9 +326,7 @@ async def test_registry_survives_a_provider_that_fails_to_connect() -> None:
 async def test_registry_reports_best_reachability() -> None:
     medium = VirtualMedium()
     near = MockTransport("near", medium, reachability=Reachability.LINK_LOCAL)
-    far = MockTransport(
-        "far", medium, kind=TransportKind.IP, reachability=Reachability.GLOBAL
-    )
+    far = MockTransport("far", medium, kind=TransportKind.IP, reachability=Reachability.GLOBAL)
     registry = TransportRegistry()
     registry.register(near)
     registry.register(far)

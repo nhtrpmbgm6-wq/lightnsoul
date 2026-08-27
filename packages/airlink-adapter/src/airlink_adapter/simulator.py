@@ -178,9 +178,9 @@ class SimulatedAirLinkBackend(AirLinkBackend):
                 transport=TransportKind.AIRLINK,
                 address=neighbour.phone.node_name,
                 display_name=neighbour.phone.node_name,
-                rssi_dbm=int(-40 - 50 * (1.0 - self.mesh._link_quality(
-                    self.mesh._distance(self, neighbour)
-                ))),
+                rssi_dbm=int(
+                    -40 - 50 * (1.0 - self.mesh._link_quality(self.mesh._distance(self, neighbour)))
+                ),
                 last_seen=now,
             )
             for neighbour in self.mesh.neighbours(self)
@@ -197,8 +197,7 @@ class SimulatedAirLinkBackend(AirLinkBackend):
             "neighbours": len(self.mesh.neighbours(self)) if self._running else 0,
             "units_relayed": self.units_relayed,
             "reason": (
-                "simulated AirLink backend - behavioural stand-in, not the real "
-                "AirLink protocol"
+                "simulated AirLink backend - behavioural stand-in, not the real AirLink protocol"
             ),
         }
 

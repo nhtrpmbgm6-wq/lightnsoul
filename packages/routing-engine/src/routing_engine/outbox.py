@@ -274,7 +274,9 @@ class Outbox:
         else:
             entry.status = MessageStatus.QUEUED
             entry.last_error = (
-                "no transport available" if not plan.deliverable else "all chosen transports refused"
+                "no transport available"
+                if not plan.deliverable
+                else "all chosen transports refused"
             )
             entry.next_attempt_at = now + self._backoff(policy, entry.attempts)
 

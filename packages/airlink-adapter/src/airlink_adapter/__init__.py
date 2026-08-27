@@ -24,13 +24,13 @@ from .transport import (
 
 __all__ = [
     "AIRLINK_STATUS_SUMMARY",
+    "CAPABILITY_MATRIX",
+    "DEFAULT_AIRLINK_MTU",
     "AirLinkBackend",
     "AirLinkCapability",
     "AirLinkMeshSimulator",
     "AirLinkTransport",
-    "CAPABILITY_MATRIX",
     "CapabilityStatus",
-    "DEFAULT_AIRLINK_MTU",
     "NullAirLinkBackend",
     "SimulatedAirLinkBackend",
     "SimulatedPhone",

@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import struct
 
-import pytest
-from remp import Category, Frame, MessageType, Priority
-from remp.constants import MESHCORE_DATA_TYPE_REMP, REMP_EPOCH
-from remp_crypto import DeviceIdentity
-from transport_core import Reachability, TransportKind, TransportStatus
-
 import meshcore_adapter as mca
+import pytest
 from meshcore_adapter import protocol as mc
 from meshcore_adapter.companion import CompanionClient
 from meshcore_adapter.link import SimulatedCompanionLink
 from meshcore_adapter.transport import MeshCoreBLETransport
-
+from remp import Category, Frame, MessageType, Priority
+from remp.constants import MESHCORE_DATA_TYPE_REMP, REMP_EPOCH
+from remp_crypto import DeviceIdentity
+from transport_core import Reachability, TransportKind, TransportStatus
 
 # ------------------------------------------------- specification conformance --
 
@@ -140,9 +138,7 @@ def test_parse_channel_info() -> None:
 
 
 def test_parse_channel_message_v3_with_snr() -> None:
-    frame = (
-        bytes([0x11, 40, 0, 0, 1, 0xFF, 0]) + struct.pack("<I", 1700000000) + "hallo".encode()
-    )
+    frame = bytes([0x11, 40, 0, 0, 1, 0xFF, 0]) + struct.pack("<I", 1700000000) + b"hallo"
     message = mc.parse_response(frame)
     assert isinstance(message, mc.ChannelMessage)
     assert message.snr_db == 10.0  # 40 / 4

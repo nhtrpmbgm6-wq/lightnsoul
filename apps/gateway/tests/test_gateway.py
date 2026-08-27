@@ -9,21 +9,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from remp import (
-    AckKind,
-    Category,
-    EmergencyPayload,
-    Flags,
-    Frame,
-    Location,
-    MessageType,
-    Priority,
-    derive_message_id,
-    short_id,
-)
-from remp_crypto import DeviceIdentity
-from transport_core import InboundFrame, TransportKind
-
 from gateway.api import create_app
 from gateway.config import GatewayConfig
 from gateway.db import Database, SealedStore
@@ -36,6 +21,19 @@ from gateway.rbac import (
     require,
 )
 from gateway.service import GatewayService
+from remp import (
+    Category,
+    EmergencyPayload,
+    Flags,
+    Frame,
+    Location,
+    MessageType,
+    Priority,
+    derive_message_id,
+    short_id,
+)
+from remp_crypto import DeviceIdentity
+from transport_core import InboundFrame, TransportKind
 
 API_TOKEN = "test-token"
 
@@ -109,8 +107,7 @@ def test_database_creates_every_required_table(tmp_path: Path) -> None:
     db = Database(tmp_path / "t.sqlite3", SealedStore(b"\x03" * 32))
     try:
         names = {
-            row["name"]
-            for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
+            row["name"] for row in db.query("SELECT name FROM sqlite_master WHERE type = 'table'")
         }
         assert {
             "devices",
@@ -156,12 +153,9 @@ def test_retention_keeps_undelivered_messages(tmp_path: Path) -> None:
 def test_transaction_rolls_back_on_failure(tmp_path: Path) -> None:
     db = Database(tmp_path / "t.sqlite3", SealedStore(b"\x05" * 32))
     try:
-        with pytest.raises(RuntimeError):
-            with db.transaction() as connection:
-                connection.execute(
-                    "INSERT INTO settings (key, value, updated_at) VALUES ('k','1',0)"
-                )
-                raise RuntimeError("boom")
+        with pytest.raises(RuntimeError), db.transaction() as connection:
+            connection.execute("INSERT INTO settings (key, value, updated_at) VALUES ('k','1',0)")
+            raise RuntimeError("boom")
         assert db.query("SELECT * FROM settings") == []
     finally:
         db.close()
@@ -213,7 +207,7 @@ def test_crisis_organisation_closes_incidents() -> None:
 
 
 def test_require_raises_with_a_useful_message() -> None:
-    with pytest.raises(PermissionDenied, match="citizen.*messages:forward"):
+    with pytest.raises(PermissionDenied, match=r"citizen.*messages:forward"):
         require(Role.CITIZEN, Permission.FORWARD_MESSAGE)
 
 
@@ -326,9 +320,7 @@ async def test_message_payloads_are_not_stored_in_the_clear(
 ) -> None:
     citizen = DeviceIdentity.generate()
     await service.pipeline.process(
-        InboundFrame(
-            payload=make_emergency(citizen).encode(), transport=TransportKind.MESHCORE_BLE
-        )
+        InboundFrame(payload=make_emergency(citizen).encode(), transport=TransportKind.MESHCORE_BLE)
     )
     service.db.connection.commit()
     raw = config.database_path.read_bytes()
@@ -353,9 +345,7 @@ async def test_an_enrolled_sender_is_recorded_as_verified(service: GatewayServic
     post = DeviceIdentity.generate()
     service.directory.enroll(post.public_key, "Steunpunt Noord")
     await service.pipeline.process(
-        InboundFrame(
-            payload=make_emergency(post).encode(), transport=TransportKind.MESHCORE_BLE
-        )
+        InboundFrame(payload=make_emergency(post).encode(), transport=TransportKind.MESHCORE_BLE)
     )
     # The gateway also queues its own ACK at the same P1 priority, so filter to
     # what actually came in off the radio.
@@ -506,9 +496,7 @@ def test_posting_rejects_a_malformed_destination(client: TestClient) -> None:
     assert response.status_code == 422
 
 
-def test_message_listing_filters_by_priority(
-    client: TestClient, service: GatewayService
-) -> None:
+def test_message_listing_filters_by_priority(client: TestClient, service: GatewayService) -> None:
     citizen = DeviceIdentity.generate()
     asyncio.get_event_loop()
     for seq, priority in ((1, Priority.P1), (2, Priority.P4)):
@@ -524,9 +512,7 @@ def test_message_listing_filters_by_priority(
                 payload=b"x",
             )
         )
-        service.repository.record_inbound(
-            frame, transport="mock", verified=False, enrolled=False
-        )
+        service.repository.record_inbound(frame, transport="mock", verified=False, enrolled=False)
     p1 = client.get(
         "/messages?priority=P1&direction=IN", headers={"X-REMP-Role": "operator"}
     ).json()
@@ -578,9 +564,7 @@ def test_incident_lifecycle_over_the_api(client: TestClient, service: GatewaySer
     citizen = DeviceIdentity.generate()
     frame = make_emergency(citizen)
     asyncio.run_coroutine_threadsafe  # noqa: B018 - documents the sync boundary
-    service.repository.record_inbound(
-        frame, transport="mock", verified=True, enrolled=True
-    )
+    service.repository.record_inbound(frame, transport="mock", verified=True, enrolled=True)
     incident = service.repository.create_incident(
         short_id(frame.message_id),
         category=Category.MEDICAL,
@@ -611,9 +595,7 @@ def test_incident_lifecycle_over_the_api(client: TestClient, service: GatewaySer
     assert closed.json()["closed_at"] is not None
 
 
-def test_an_operator_may_not_close_an_incident(
-    client: TestClient, service: GatewayService
-) -> None:
+def test_an_operator_may_not_close_an_incident(client: TestClient, service: GatewayService) -> None:
     """Closing is a crisis-organisation decision, not a gateway operator's."""
     incident = service.repository.create_incident(
         "ABCD",
@@ -632,9 +614,7 @@ def test_an_operator_may_not_close_an_incident(
     assert response.status_code == 403
 
 
-def test_csv_export_contains_the_incidents(
-    client: TestClient, service: GatewayService
-) -> None:
+def test_csv_export_contains_the_incidents(client: TestClient, service: GatewayService) -> None:
     service.repository.create_incident(
         "EEEE",
         category=Category.WATER,
@@ -651,12 +631,12 @@ def test_csv_export_contains_the_incidents(
 
 
 def test_a_citizen_may_not_export(client: TestClient) -> None:
-    assert client.get("/export/incidents.csv", headers={"X-REMP-Role": "citizen"}).status_code == 403
+    assert (
+        client.get("/export/incidents.csv", headers={"X-REMP-Role": "citizen"}).status_code == 403
+    )
 
 
-def test_audit_log_records_operator_actions(
-    client: TestClient, service: GatewayService
-) -> None:
+def test_audit_log_records_operator_actions(client: TestClient, service: GatewayService) -> None:
     client.post(
         "/messages",
         json={"text": "test", "priority": "P3"},
@@ -747,4 +727,4 @@ def test_dashboard_makes_no_external_requests() -> None:
         assert "cdn." not in text.lower()
         assert "fonts.googleapis" not in text
         assert "@import url(" not in text
-        assert "fetch(\"http" not in text and "fetch('http" not in text
+        assert 'fetch("http' not in text and "fetch('http" not in text

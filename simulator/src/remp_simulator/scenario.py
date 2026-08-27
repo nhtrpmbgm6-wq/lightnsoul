@@ -165,9 +165,7 @@ STRESS_SCENARIOS: dict[str, Scenario] = {
     "flat-batteries": dataclasses.replace(
         REFERENCE_SCENARIO,
         name="flat-batteries",
-        impairments=Impairments(
-            battery_drain_per_send=0.35, battery_drain_per_minute=2.2
-        ),
+        impairments=Impairments(battery_drain_per_send=0.35, battery_drain_per_minute=2.2),
     ),
     "duplicates": dataclasses.replace(
         REFERENCE_SCENARIO,

@@ -333,10 +333,7 @@ class SimulatedCompanionLink(CompanionLink):
         if code == mc.Command.DEVICE_QUERY:
             return [self._device_info()]
         if code == mc.Command.GET_BATTERY:
-            return [
-                bytes([mc.Response.BATTERY])
-                + struct.pack("<HII", self.battery_mv, 128, 4096)
-            ]
+            return [bytes([mc.Response.BATTERY]) + struct.pack("<HII", self.battery_mv, 128, 4096)]
         if code == mc.Command.GET_CHANNEL:
             index = frame[1]
             info = self.channels.get(index, mc.ChannelInfo(index, "", bytes(16)))

@@ -443,8 +443,7 @@ def _parse_channel_data(data: bytes) -> ChannelData:
     length = data[8]
     if 9 + length > len(data):
         raise MeshCoreProtocolError(
-            f"CHANNEL_DATA_RECV claims {length} payload bytes but the frame holds "
-            f"{len(data) - 9}"
+            f"CHANNEL_DATA_RECV claims {length} payload bytes but the frame holds {len(data) - 9}"
         )
     return ChannelData(
         channel_index=channel_index,

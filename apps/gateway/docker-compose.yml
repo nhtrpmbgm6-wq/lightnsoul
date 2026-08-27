@@ -1,0 +1,69 @@
+# Local deployment of a REMP gateway at a noodsteunpunt.
+#
+#   docker compose -f apps/gateway/docker-compose.yml up -d
+#
+# Nothing here reaches the internet. The dashboard is on http://<host>:8080/.
+
+services:
+  gateway:
+    build:
+      context: ../..
+      dockerfile: apps/gateway/Dockerfile
+    image: remp-gateway:1.0.0
+    container_name: remp-gateway
+    restart: unless-stopped
+
+    environment:
+      REMP_NODE_NAME: "${REMP_NODE_NAME:-Noodsteunpunt}"
+
+      # Required. Without it the gateway generates a new identity on every
+      # restart and no peer will recognise it across a reboot.
+      REMP_KEYSTORE_PASSPHRASE: "${REMP_KEYSTORE_PASSPHRASE:?set a passphrase in .env}"
+
+      # Required for operator actions. Without it, write endpoints return 503
+      # rather than running unauthenticated.
+      REMP_API_TOKEN: "${REMP_API_TOKEN:?set a token in .env}"
+
+      # How the MeshCore companion radio is attached:
+      #   serial:/dev/ttyUSB0   a USB radio (most common at a fixed post)
+      #   ble:AA:BB:CC:DD:EE:FF a radio paired over Bluetooth
+      #   tcp:192.168.4.1:5000  a Wi-Fi Unified Companion
+      #   sim                   the in-process simulator, for rehearsals only
+      REMP_MESHCORE_LINK: "${REMP_MESHCORE_LINK:-serial:/dev/ttyUSB0}"
+      REMP_MESHCORE_CHANNEL: "${REMP_MESHCORE_CHANNEL:-REMP}"
+
+      REMP_ENABLE_IP: "${REMP_ENABLE_IP:-true}"
+      REMP_RETENTION_DAYS: "${REMP_RETENTION_DAYS:-30}"
+      REMP_AUDIT_RETENTION_DAYS: "${REMP_AUDIT_RETENTION_DAYS:-90}"
+
+    volumes:
+      # Put this on an encrypted volume in any real deployment. Column-level
+      # sealing protects message content; it cannot hide metadata.
+      - remp-data:/var/lib/remp
+
+    devices:
+      # A USB companion radio. Remove this if the radio is attached over BLE.
+      - "/dev/ttyUSB0:/dev/ttyUSB0"
+
+    ports:
+      - "8080:8080"
+      # UDP discovery on the local segment, for other REMP nodes on the same LAN.
+      - "47653:47653/udp"
+
+    # Host networking is *not* used: the gateway needs no privileged access to
+    # the host's stack, and keeping it in its own namespace limits what a
+    # compromise of a field device can reach.
+
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  remp-data:

@@ -101,7 +101,7 @@ class RunMetrics:
         )
         if not latencies:
             return 0.0
-        index = min(len(latencies) - 1, int(round(0.95 * (len(latencies) - 1))))
+        index = min(len(latencies) - 1, round(0.95 * (len(latencies) - 1)))
         return latencies[index]
 
     def average_hops(self, priority: str | None = None) -> float:

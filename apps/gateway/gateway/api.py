@@ -22,6 +22,7 @@ import contextlib
 import json
 import logging
 from pathlib import Path
+
 from fastapi import (
     Depends,
     FastAPI,
@@ -56,7 +57,9 @@ class SendMessageRequest(BaseModel):
     priority: str = "P3"
     category: str = "OTHER"
     message_type: str = "TEXT"
-    destination: str | None = Field(default=None, description="12-hex node id, or null to broadcast")
+    destination: str | None = Field(
+        default=None, description="12-hex node id, or null to broadcast"
+    )
     request_ack: bool = False
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
@@ -154,9 +157,7 @@ def writer(
     if authorization != f"Bearer {config.api_token}":
         raise HTTPException(401, "missing or invalid bearer token")
     if x_remp_role not in {r.value for r in Role}:
-        raise HTTPException(
-            422, f"X-REMP-Role must be one of: {', '.join(r.value for r in Role)}"
-        )
+        raise HTTPException(422, f"X-REMP-Role must be one of: {', '.join(r.value for r in Role)}")
     return Caller(Role(x_remp_role), x_remp_actor or "operator")
 
 
@@ -266,9 +267,7 @@ def create_app(service: GatewayService, config: GatewayConfig | None = None) -> 
         }
 
     @app.get("/messages/{message_id}", tags=["messages"])
-    async def get_message(
-        message_id: str, caller: Caller = Depends(reader)
-    ) -> dict[str, object]:
+    async def get_message(message_id: str, caller: Caller = Depends(reader)) -> dict[str, object]:
         caller.require(Permission.READ_MESSAGES)
         view = service.repository.message_view(message_id.upper())
         if view is None:
@@ -352,9 +351,7 @@ def create_app(service: GatewayService, config: GatewayConfig | None = None) -> 
             message_id.upper(), actor=caller.actor, role=str(caller.role)
         )
         if forwarded is None:
-            raise HTTPException(
-                404, f"message {message_id} is unknown or has no time to live left"
-            )
+            raise HTTPException(404, f"message {message_id} is unknown or has no time to live left")
         return {
             "forwarded": message_id.upper(),
             "new_message_id": short_id(forwarded.message_id),
@@ -372,13 +369,13 @@ def create_app(service: GatewayService, config: GatewayConfig | None = None) -> 
     ) -> dict[str, object]:
         caller.require(Permission.READ_MESSAGES)
         return {
-            "incidents": [i.to_dict() for i in service.repository.list_incidents(status=status, limit=limit)]
+            "incidents": [
+                i.to_dict() for i in service.repository.list_incidents(status=status, limit=limit)
+            ]
         }
 
     @app.get("/incidents/{incident_id}", tags=["incidents"])
-    async def get_incident(
-        incident_id: str, caller: Caller = Depends(reader)
-    ) -> dict[str, object]:
+    async def get_incident(incident_id: str, caller: Caller = Depends(reader)) -> dict[str, object]:
         caller.require(Permission.READ_MESSAGES)
         incident = service.repository.get_incident(incident_id.upper())
         if incident is None:
@@ -479,8 +476,18 @@ def create_app(service: GatewayService, config: GatewayConfig | None = None) -> 
         buffer = io.StringIO()
         writer_ = csv.writer(buffer)
         writer_.writerow(
-            ["incident_id", "category", "priority", "status", "latitude", "longitude",
-             "created_at", "updated_at", "reporter_id", "summary"]
+            [
+                "incident_id",
+                "category",
+                "priority",
+                "status",
+                "latitude",
+                "longitude",
+                "created_at",
+                "updated_at",
+                "reporter_id",
+                "summary",
+            ]
         )
         for incident in service.repository.list_incidents(limit=1000):
             writer_.writerow(

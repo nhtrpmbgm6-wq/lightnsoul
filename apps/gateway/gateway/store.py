@@ -134,9 +134,7 @@ class SqliteMessageStore(MessageStore):
 
 
 def _row_to_entry(row: Any) -> OutboxEntry:
-    delivered = tuple(
-        TransportKind(value) for value in row["delivered_via"].split(",") if value
-    )
+    delivered = tuple(TransportKind(value) for value in row["delivered_via"].split(",") if value)
     return OutboxEntry(
         frame=Frame.decode(row["frame"]),
         status=MessageStatus(row["status"]),
@@ -393,14 +391,10 @@ class GatewayRepository:
         )
 
     def get_incident(self, incident_id: str) -> IncidentView | None:
-        row = self.db.query_one(
-            "SELECT * FROM incidents WHERE incident_id = ?", (incident_id,)
-        )
+        row = self.db.query_one("SELECT * FROM incidents WHERE incident_id = ?", (incident_id,))
         return None if row is None else self._render_incident(row)
 
-    def list_incidents(
-        self, *, status: str | None = None, limit: int = 100
-    ) -> list[IncidentView]:
+    def list_incidents(self, *, status: str | None = None, limit: int = 100) -> list[IncidentView]:
         if status:
             rows = self.db.query(
                 "SELECT * FROM incidents WHERE status = ? "
@@ -570,15 +564,15 @@ class GatewayRepository:
             "SELECT COUNT(*) AS n FROM incidents WHERE status NOT IN ('CLOSED','RESOLVED')"
         )
         return {
-            "messages_total": (
-                self.db.query_one("SELECT COUNT(*) AS n FROM messages") or {"n": 0}
-            )["n"],
+            "messages_total": (self.db.query_one("SELECT COUNT(*) AS n FROM messages") or {"n": 0})[
+                "n"
+            ],
             "messages_by_status": counts,
             "messages_by_priority": by_priority,
             "incidents_open": open_incidents["n"] if open_incidents else 0,
-            "nodes_known": (
-                self.db.query_one("SELECT COUNT(*) AS n FROM devices") or {"n": 0}
-            )["n"],
+            "nodes_known": (self.db.query_one("SELECT COUNT(*) AS n FROM devices") or {"n": 0})[
+                "n"
+            ],
         }
 
 

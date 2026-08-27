@@ -188,7 +188,9 @@ class TransportProvider(abc.ABC):
         self._peers.pop(peer.key, None)
         self.metrics.peer_count = len(self._peers)
 
-    def _set_status(self, status: TransportStatus, reachability: Reachability | None = None) -> None:
+    def _set_status(
+        self, status: TransportStatus, reachability: Reachability | None = None
+    ) -> None:
         self.metrics.status = status
         if reachability is not None:
             self.metrics.reachability = reachability

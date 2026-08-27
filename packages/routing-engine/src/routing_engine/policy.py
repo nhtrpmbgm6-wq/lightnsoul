@@ -118,7 +118,9 @@ CARRY_FORWARD_TTL_SECONDS = 1800.0
 MIN_USEFUL_REACHABILITY = Reachability.LINK_LOCAL
 
 
-def policy_for(priority: Priority, policies: dict[Priority, PriorityPolicy] | None = None) -> PriorityPolicy:
+def policy_for(
+    priority: Priority, policies: dict[Priority, PriorityPolicy] | None = None
+) -> PriorityPolicy:
     return (policies or DEFAULT_POLICIES)[priority]
 
 

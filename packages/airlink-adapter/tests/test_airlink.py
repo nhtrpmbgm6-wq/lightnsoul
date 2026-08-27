@@ -4,13 +4,7 @@ from __future__ import annotations
 
 import asyncio
 
-from remp import Category, Frame, MessageType, Priority
-from remp.constants import REMP_EPOCH
-from remp_crypto import DeviceIdentity
-from transport_core import NotConnectedError, TransportKind, TransportStatus
-
 import pytest
-
 from airlink_adapter import (
     AIRLINK_STATUS_SUMMARY,
     CAPABILITY_MATRIX,
@@ -21,6 +15,10 @@ from airlink_adapter import (
     SimulatedPhone,
     capability_report,
 )
+from remp import Category, Frame, MessageType, Priority
+from remp.constants import REMP_EPOCH
+from remp_crypto import DeviceIdentity
+from transport_core import NotConnectedError, TransportKind, TransportStatus
 
 
 def remp_frame(payload: bytes = b"hulp") -> bytes:
@@ -51,8 +49,10 @@ def test_the_capability_matrix_is_honest() -> None:
 def test_capability_report_is_serialisable() -> None:
     report = capability_report()
     assert len(report) == len(CAPABILITY_MATRIX)
-    assert all(set(entry) == {"capability", "publicly_implementable", "substitute", "evidence"}
-               for entry in report)
+    assert all(
+        set(entry) == {"capability", "publicly_implementable", "substitute", "evidence"}
+        for entry in report
+    )
 
 
 def test_status_summary_states_the_limitation_plainly() -> None:

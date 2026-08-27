@@ -59,7 +59,7 @@ from routing_engine.policy import (
 )
 
 from .metrics import MessageRecord, RunMetrics
-from .scenario import Impairments, NodeKind, Scenario
+from .scenario import NodeKind, Scenario
 
 logger = logging.getLogger("remp.simulator")
 
@@ -203,9 +203,7 @@ class Simulation:
     # ---- radio model --------------------------------------------------------
 
     def _range_for(self, bearer: str) -> float:
-        return (
-            self.scenario.airlink_range_m if bearer == "airlink" else self.scenario.lora_range_m
-        )
+        return self.scenario.airlink_range_m if bearer == "airlink" else self.scenario.lora_range_m
 
     def _loss_for(self, bearer: str, distance: float) -> float:
         """Base loss plus a term that rises as the link approaches its limit."""
@@ -309,9 +307,7 @@ class Simulation:
                 if self.rng.random() < self._loss_for(bearer, distance):
                     self.metrics.units_lost += units
                     continue
-                copies = (
-                    2 if self.rng.random() < self.impairments.duplicate_probability else 1
-                )
+                copies = 2 if self.rng.random() < self.impairments.duplicate_probability else 1
                 for _ in range(copies):
                     self.metrics.units_delivered += units
                     self._schedule(receiver, encoded, self._latency_for(bearer), sender.name)
@@ -412,17 +408,13 @@ class Simulation:
         frame = sender.identity.sign_frame(
             Frame(
                 message_type=MessageType.EMERGENCY,
-                message_id=derive_message_id(
-                    sender.identity.node_id, sender.sequence, timestamp
-                ),
+                message_id=derive_message_id(sender.identity.node_id, sender.sequence, timestamp),
                 source_id=sender.identity.node_id,
                 timestamp=timestamp,
                 priority=priority,
                 category=category,
                 sequence=sender.sequence,
-                location=Location(
-                    52.0 + sender.y / 111_000.0, 4.8 + sender.x / 70_000.0, 12.0
-                ),
+                location=Location(52.0 + sender.y / 111_000.0, 4.8 + sender.x / 70_000.0, 12.0),
                 payload=EmergencyPayload(
                     description=f"melding {sender.name}",
                     people_affected=self.rng.randint(0, 4),
@@ -440,9 +432,7 @@ class Simulation:
             )
         )
         sender.dedup.add(frame.message_id)
-        sender.outbox.append(
-            QueuedFrame(frame=frame, due_at=self.now, origin_id=message_id)
-        )
+        sender.outbox.append(QueuedFrame(frame=frame, due_at=self.now, origin_id=message_id))
         return frame
 
     # ---- store and forward --------------------------------------------------
@@ -467,9 +457,7 @@ class Simulation:
                     record.attempts = queued.attempts
 
                 sent = self._transmit(node, queued.frame, queued.frame.hop_count)
-                delivered = (
-                    record is not None and record.delivered and record.reached_gateway
-                )
+                delivered = record is not None and record.delivered and record.reached_gateway
                 if delivered or not sent:
                     continue
 
@@ -496,7 +484,10 @@ class Simulation:
         minute = self.now / 60.0
         impairments = self.impairments
 
-        if impairments.partition_at_minute is not None and minute >= impairments.partition_at_minute:
+        if (
+            impairments.partition_at_minute is not None
+            and minute >= impairments.partition_at_minute
+        ):
             healed = (
                 impairments.partition_heals_at_minute is not None
                 and minute >= impairments.partition_heals_at_minute
@@ -507,15 +498,9 @@ class Simulation:
 
         for node in self.nodes:
             if node.mobile and node.alive:
-                step = impairments.node_movement_m_per_minute * (
-                    self.scenario.tick_seconds / 60.0
-                )
-                node.x = min(
-                    self.scenario.area_m, max(0.0, node.x + self.rng.uniform(-step, step))
-                )
-                node.y = min(
-                    self.scenario.area_m, max(0.0, node.y + self.rng.uniform(-step, step))
-                )
+                step = impairments.node_movement_m_per_minute * (self.scenario.tick_seconds / 60.0)
+                node.x = min(self.scenario.area_m, max(0.0, node.x + self.rng.uniform(-step, step)))
+                node.y = min(self.scenario.area_m, max(0.0, node.y + self.rng.uniform(-step, step)))
             if node.alive:
                 self._drain(
                     node,

@@ -11,7 +11,6 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-
 from remp_simulator import (
     REFERENCE_SCENARIO,
     SMOKE_SCENARIO,
@@ -82,8 +81,9 @@ def test_a_different_seed_gives_a_different_run() -> None:
 
 
 def test_messages_are_delivered_on_a_healthy_network() -> None:
-    metrics = run_scenario(quick(impairments=Impairments(airlink_packet_loss=0.0,
-                                                        lora_packet_loss=0.0)))
+    metrics = run_scenario(
+        quick(impairments=Impairments(airlink_packet_loss=0.0, lora_packet_loss=0.0))
+    )
     assert metrics.delivery_ratio() > 0.5
     assert metrics.average_hops() >= 1
 
@@ -131,9 +131,7 @@ def test_more_loss_delivers_less() -> None:
 
 def test_duplicates_are_suppressed_not_delivered_twice() -> None:
     """Deduplication is mandatory in a flooding mesh, not an optimisation."""
-    metrics = run_scenario(
-        quick(seed=11, impairments=Impairments(duplicate_probability=0.9))
-    )
+    metrics = run_scenario(quick(seed=11, impairments=Impairments(duplicate_probability=0.9)))
     suppressed = sum(r.duplicates_suppressed for r in metrics.messages.values())
     assert suppressed > 0
     # A delivered message is counted exactly once however many copies arrived.
@@ -144,9 +142,7 @@ def test_flat_batteries_kill_nodes() -> None:
     metrics = run_scenario(
         quick(
             duration_minutes=5.0,
-            impairments=Impairments(
-                battery_drain_per_send=2.0, battery_drain_per_minute=8.0
-            ),
+            impairments=Impairments(battery_drain_per_send=2.0, battery_drain_per_minute=8.0),
         )
     )
     assert metrics.nodes_dead > 0
@@ -186,9 +182,7 @@ def test_gateway_failure_is_survivable() -> None:
 
 def test_clock_drift_does_not_break_message_identity() -> None:
     """Nodes with no NTP still have to produce unique, decodable frames."""
-    metrics = run_scenario(
-        quick(impairments=Impairments(clock_drift_seconds=1800.0))
-    )
+    metrics = run_scenario(quick(impairments=Impairments(clock_drift_seconds=1800.0)))
     ids = list(metrics.messages)
     assert len(ids) == len(set(ids))
 
@@ -205,9 +199,7 @@ def test_sparse_networks_deliver_less_than_dense_ones() -> None:
     """The honest counter-case: a phone mesh needs phones near each other."""
     dense = run_scenario(dataclasses.replace(REFERENCE_SCENARIO, duration_minutes=6.0, seed=5))
     sparse = run_scenario(
-        dataclasses.replace(
-            REFERENCE_SCENARIO, duration_minutes=6.0, seed=5, area_m=4000.0
-        )
+        dataclasses.replace(REFERENCE_SCENARIO, duration_minutes=6.0, seed=5, area_m=4000.0)
     )
     assert sparse.delivery_ratio() < dense.delivery_ratio()
 

@@ -97,7 +97,7 @@ def decode_accuracy(code: int) -> float | None:
     """Inverse of :func:`encode_accuracy`.  ``None`` means unknown."""
     if code == ACCURACY_UNKNOWN:
         return None
-    return 2.0 ** ((code - ACCURACY_OFFSET) / 8)
+    return float(2.0 ** ((code - ACCURACY_OFFSET) / 8))
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

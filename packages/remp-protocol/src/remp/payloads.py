@@ -126,9 +126,7 @@ class StatusPayload:
             raise EncodeError(f"unknown status {self.status!r}") from exc
         prio = 0xFF if self.priority is None else int(self.priority)
         cat = 0xFF if self.category is None else int(self.category)
-        return (
-            self.case_id + bytes([status_code, prio, cat]) + self.note.encode("utf-8")
-        )
+        return self.case_id + bytes([status_code, prio, cat]) + self.note.encode("utf-8")
 
     @classmethod
     def decode(cls, data: bytes) -> StatusPayload:
@@ -173,10 +171,9 @@ class PresencePayload:
     def encode(self) -> bytes:
         if not 0 <= self.battery_percent <= 100 and self.battery_percent != 255:
             raise EncodeError(f"battery_percent out of range: {self.battery_percent}")
-        return (
-            struct.pack("<BHB", self.battery_percent, self.capabilities, self.role)
-            + self.display_name.encode("utf-8")
-        )
+        return struct.pack(
+            "<BHB", self.battery_percent, self.capabilities, self.role
+        ) + self.display_name.encode("utf-8")
 
     @classmethod
     def decode(cls, data: bytes) -> PresencePayload:
