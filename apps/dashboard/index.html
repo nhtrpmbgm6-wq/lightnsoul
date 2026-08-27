@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REMP Noodsteunpunt</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📻</text></svg>">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="dot" id="link-dot" aria-hidden="true"></span>
+    <strong>REMP</strong>
+    <span id="node-name" class="muted">—</span>
+    <code id="node-id" class="muted"></code>
+  </div>
+  <div class="topbar-right">
+    <span id="reach" class="pill">—</span>
+    <span id="clock" class="muted mono"></span>
+    <button id="contrast" class="ghost" type="button" title="Wissel hoog contrast">Contrast</button>
+    <button id="lang" class="ghost" type="button">EN</button>
+  </div>
+</header>
+
+<div id="warnings" class="warnings" hidden></div>
+
+<main class="grid">
+  <section class="card span2">
+    <h2 data-i18n="incidents">Meldingen</h2>
+    <div class="filters">
+      <label><span data-i18n="filterPriority">Prioriteit</span>
+        <select id="f-priority"><option value="">alle</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option></select>
+      </label>
+      <label><span data-i18n="filterStatus">Status</span>
+        <select id="f-status"><option value="">alle</option><option>RECEIVED</option><option>TRIAGED</option><option>DISPATCHED</option><option>IN_PROGRESS</option><option>RESOLVED</option><option>CLOSED</option></select>
+      </label>
+      <label class="grow"><span data-i18n="filterText">Zoek</span>
+        <input id="f-text" type="search" placeholder="tekst, node-id…">
+      </label>
+    </div>
+    <div id="incidents" class="list" role="list"></div>
+    <p id="incidents-empty" class="muted empty" data-i18n="noIncidents">Nog geen meldingen ontvangen.</p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="map">Kaart</h2>
+    <div id="map" class="map" role="img" aria-label="Kaart met meldingen"></div>
+    <p class="muted small" data-i18n="mapNote">
+      Lokale weergave zonder internet. Zet een MBTiles-pakket in de datamap voor
+      achtergrondkaarten; zonder tegels toont deze weergave alleen posities.
+    </p>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="transports">Verbindingen</h2>
+    <table class="table" id="transports">
+      <thead><tr>
+        <th data-i18n="thTransport">Transport</th><th data-i18n="thStatus">Status</th>
+        <th data-i18n="thReach">Bereik</th><th>MTU</th><th data-i18n="thPeers">Peers</th>
+        <th data-i18n="thSuccess">Succes</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="network">Netwerk</h2>
+    <dl class="stats" id="netstats"></dl>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="nodes">Nodes</h2>
+    <table class="table" id="nodes">
+      <thead><tr>
+        <th>Node</th><th data-i18n="thName">Naam</th><th data-i18n="thSeen">Gezien</th>
+        <th data-i18n="thBattery">Accu</th><th>RSSI/SNR</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card span2">
+    <h2 data-i18n="messages">Berichten</h2>
+    <div id="messages" class="list dense" role="list"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="airlink">AirLink</h2>
+    <p id="airlink-summary" class="notice"></p>
+    <ul id="airlink-caps" class="caps"></ul>
+  </section>
+
+  <section class="card">
+    <h2 data-i18n="events">Gebeurtenissen</h2>
+    <div id="events" class="log mono" role="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

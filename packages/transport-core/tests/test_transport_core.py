@@ -7,7 +7,7 @@ import asyncio
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-from remp import Category, Frame, MessageType, Priority
+from remp import Category, DecodeError, Frame, MessageType, Priority
 from remp.constants import REMP_EPOCH
 
 from transport_core import (
@@ -107,10 +107,18 @@ def test_pending_groups_are_capped() -> None:
     assert reassembler.pending_groups <= 4
 
 
-def test_malformed_fragment_header_is_dropped_not_raised() -> None:
+def test_malformed_fragment_header_is_not_treated_as_a_fragment() -> None:
+    """It is passed up as an opaque unit; the REMP decoder is what rejects it.
+
+    Swallowing it here instead would hide a transport that is corrupting data,
+    because nothing further up would ever see the malformed bytes.
+    """
     reassembler = Reassembler()
-    assert reassembler.feed(bytes([0xF6, 0x01, 0x00, 5, 3])) is None  # index >= total
-    assert reassembler.feed(bytes([0xF6, 0x01, 0x00, 0, 0])) is None  # total == 0
+    for blob in (bytes([0xF6, 0x01, 0x00, 5, 3]), bytes([0xF6, 0x01, 0x00, 0, 0])):
+        assert reassembler.feed(blob) == blob
+        with pytest.raises(DecodeError):
+            Frame.decode(blob)
+    assert reassembler.pending_groups == 0
 
 
 def test_mismatched_total_restarts_the_group() -> None:
@@ -378,3 +386,17 @@ def test_unavailable_provider_reports_no_capability() -> None:
     assert provider.get_status() is TransportStatus.UNAVAILABLE
     assert not provider.get_status().can_send
     assert provider.get_estimated_energy_cost() is EnergyCost.LOW
+
+
+def test_a_payload_starting_with_the_fragment_magic_still_round_trips() -> None:
+    """Found by the property test: a bare payload must never be mistaken for a fragment."""
+    payload = bytes([0xF6, 0x00, 0x00, 0x00, 0x00])
+    units = fragment(payload, mtu=64, group_id=1)
+    assert is_fragment(units[0])  # wrapped rather than sent bare
+    reassembler = Reassembler()
+    assert [reassembler.feed(u) for u in units][-1] == payload
+
+
+def test_a_blob_with_the_magic_but_an_impossible_header_is_not_a_fragment() -> None:
+    assert not is_fragment(bytes([0xF6, 0, 0, 3, 0]))  # total == 0
+    assert not is_fragment(bytes([0xF6, 0, 0, 5, 3]))  # index >= total

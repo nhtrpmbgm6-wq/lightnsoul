@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remp-gateway"
+version = "1.0.0"
+description = "REMP gateway service: REST/WebSocket API, local dashboard and store-and-forward"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.27",
+    "pydantic>=2.6",
+    "cryptography>=42",
+    "remp-protocol",
+    "remp-crypto",
+    "remp-transport-core",
+    "remp-routing-engine",
+    "remp-meshcore-adapter",
+    "remp-airlink-adapter",
+]
+
+[project.scripts]
+remp-gateway = "gateway.main:main"
+
+[tool.setuptools.packages.find]
+include = ["gateway*"]

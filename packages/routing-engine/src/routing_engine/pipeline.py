@@ -251,9 +251,13 @@ class ReceivePipeline:
     ) -> None:
         self.identity = identity
         self.engine = engine
-        self.directory = directory or KeyDirectory()
+        # Not ``directory or KeyDirectory()``: KeyDirectory defines __len__, so a
+        # freshly-created empty one is falsy and would be silently replaced by a
+        # second, private instance - leaving every enrolled key invisible to the
+        # pipeline while every call site still looked correct.
+        self.directory = KeyDirectory() if directory is None else directory
         self.unknown_sender_policy = unknown_sender_policy
-        self.group_keys = group_keys or []
+        self.group_keys = [] if group_keys is None else group_keys
         self.relay_enabled = relay_enabled
         self._clock = clock
         self._dedup = DeduplicationCache()

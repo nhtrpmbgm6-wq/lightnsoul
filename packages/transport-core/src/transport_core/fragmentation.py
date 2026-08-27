@@ -45,8 +45,19 @@ assert _HEADER.size == FRAGMENT_HEADER_SIZE
 
 
 def is_fragment(data: bytes) -> bool:
-    """True if ``data`` looks like a fragment rather than a bare REMP frame."""
-    return len(data) >= FRAGMENT_HEADER_SIZE and data[0] == FRAGMENT_MAGIC
+    """True if ``data`` is a fragment rather than an unfragmented payload.
+
+    Checks the magic byte *and* that the index/total pair is internally
+    consistent.  A REMP v1 frame can never start with 0xF6 - its first byte is
+    ``(version << 4) | type``, i.e. 0x10-0x1F - but this codec is also used to
+    carry opaque payloads in tests and by future transports, so it does not
+    lean on that invariant alone.  See :func:`fragment` for the other half of
+    the guarantee.
+    """
+    if len(data) < FRAGMENT_HEADER_SIZE or data[0] != FRAGMENT_MAGIC:
+        return False
+    index, total = data[3], data[4]
+    return total > 0 and index < total
 
 
 def fragment(frame_bytes: bytes, mtu: int, group_id: int) -> list[bytes]:
@@ -58,7 +69,15 @@ def fragment(frame_bytes: bytes, mtu: int, group_id: int) -> list[bytes]:
     """
     if mtu <= FRAGMENT_HEADER_SIZE:
         raise FrameTooLargeForTransport(f"mtu {mtu} leaves no room for a fragment header")
-    if len(frame_bytes) <= mtu:
+    # A payload that fits is sent as-is, which is the common path and costs
+    # nothing.  The one exception is a payload that itself begins with the
+    # fragment magic: sent bare it would be mistaken for a fragment by the
+    # receiver and silently dropped, so it is wrapped as a single 1-of-1
+    # fragment instead.  A REMP frame never triggers this, but making the codec
+    # total rather than relying on that invariant is what stops a future
+    # transport carrying different bytes from failing in a way nobody can
+    # reproduce.
+    if len(frame_bytes) <= mtu and not (frame_bytes and frame_bytes[0] == FRAGMENT_MAGIC):
         return [frame_bytes]
 
     chunk_size = mtu - FRAGMENT_HEADER_SIZE
