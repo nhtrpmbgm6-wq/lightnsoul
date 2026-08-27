@@ -1,0 +1,19 @@
+name: remp
+description: >-
+  REMP (Resilient Emergency Messaging Protocol) v1 for Dart: wire format,
+  payload codecs, identifiers and the transport abstraction used by the mobile
+  application. Pure Dart, no Flutter dependency, so it can be tested on the
+  command line and reused by tooling.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  crypto: ^3.0.3
+  ed25519_edwards: ^0.3.1
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0

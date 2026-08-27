@@ -1,0 +1,265 @@
+{
+  "protocol_version": 1,
+  "generated_by": "tools/generate_vectors.py",
+  "warning": "The private key below is a fixed test key published on purpose so that signatures are reproducible across implementations. Never use it.",
+  "test_identity": {
+    "seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+    "node_id_hex": "56475aa75463"
+  },
+  "crc16_check": {
+    "input_ascii": "123456789",
+    "expected": 10673
+  },
+  "node_id_derivation": [
+    {
+      "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+      "node_id_hex": "56475aa75463"
+    },
+    {
+      "public_key_hex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "node_id_hex": "66687aadf862"
+    }
+  ],
+  "message_id_derivation": [
+    {
+      "source_id_hex": "56475aa75463",
+      "sequence": 42,
+      "timestamp": 1777836800,
+      "message_id_hex": "1a74b50579c54211"
+    },
+    {
+      "source_id_hex": "000000000000",
+      "sequence": 0,
+      "timestamp": 1577836800,
+      "message_id_hex": "e7ecebbc590bc88b"
+    }
+  ],
+  "accuracy_encoding": [
+    {
+      "metres": 0.25,
+      "code": 0
+    },
+    {
+      "metres": 1.0,
+      "code": 16
+    },
+    {
+      "metres": 8.0,
+      "code": 40
+    },
+    {
+      "metres": 12.0,
+      "code": 45
+    },
+    {
+      "metres": 100.0,
+      "code": 69
+    },
+    {
+      "metres": 1000.0,
+      "code": 96
+    }
+  ],
+  "frames": [
+    {
+      "name": "minimal-text",
+      "note": "smallest useful frame",
+      "encoded_hex": "1100010203040506070856475aa754630badc0ffee0000c2eb0ba80701000000050068616c6c6f5987",
+      "signing_image_hex": null,
+      "fields": {
+        "message_type": "TEXT",
+        "message_id_hex": "0102030405060708",
+        "source_id_hex": "56475aa75463",
+        "destination_id_hex": "0badc0ffee00",
+        "timestamp": 1777836800,
+        "priority": "P3",
+        "category": "OTHER",
+        "hop_count": 0,
+        "ttl": 7,
+        "sequence": 1,
+        "flags": 0,
+        "payload_hex": "68616c6c6f",
+        "signature_hex": null,
+        "location": null
+      }
+    },
+    {
+      "name": "signed-p1-medical",
+      "note": "the demonstration scenario's frame: signed, located, wants an ack",
+      "encoded_hex": "10171a74b50579c5421156475aa7546300000000000000c2eb0b00072a0000001de94f002c780700281700020042656b6e656c6c696e67206f6e646572207075696ef08e17c26672954edaa9d85e9db4c6bf56064b5e0cb73e9c90a2e828e630d7a007fe810c15ab53d24b290137ba37def2141eed7e7f4af2245ed83e7533eb3a00b713",
+      "signing_image_hex": "10171a74b50579c5421156475aa7546300000000000000c2eb0b00002a0000001de94f002c780700281700020042656b6e656c6c696e67206f6e646572207075696e",
+      "fields": {
+        "message_type": "EMERGENCY",
+        "message_id_hex": "1a74b50579c54211",
+        "source_id_hex": "56475aa75463",
+        "destination_id_hex": "000000000000",
+        "timestamp": 1777836800,
+        "priority": "P1",
+        "category": "MEDICAL",
+        "hop_count": 0,
+        "ttl": 7,
+        "sequence": 42,
+        "flags": 23,
+        "payload_hex": "020042656b6e656c6c696e67206f6e646572207075696e",
+        "signature_hex": "f08e17c26672954edaa9d85e9db4c6bf56064b5e0cb73e9c90a2e828e630d7a007fe810c15ab53d24b290137ba37def2141eed7e7f4af2245ed83e7533eb3a00",
+        "location": {
+          "latitude": 52.37021,
+          "longitude": 4.89516,
+          "accuracy_m": 8.0
+        }
+      }
+    },
+    {
+      "name": "signed-p1-medical-relayed-twice",
+      "note": "the same frame after two relays; the signing image must be unchanged",
+      "encoded_hex": "10371a74b50579c5421156475aa7546300000000000000c2eb0b00252a0000001de94f002c780700281700020042656b6e656c6c696e67206f6e646572207075696ef08e17c26672954edaa9d85e9db4c6bf56064b5e0cb73e9c90a2e828e630d7a007fe810c15ab53d24b290137ba37def2141eed7e7f4af2245ed83e7533eb3a007f2c",
+      "signing_image_hex": "10171a74b50579c5421156475aa7546300000000000000c2eb0b00002a0000001de94f002c780700281700020042656b6e656c6c696e67206f6e646572207075696e",
+      "fields": {
+        "message_type": "EMERGENCY",
+        "message_id_hex": "1a74b50579c54211",
+        "source_id_hex": "56475aa75463",
+        "destination_id_hex": "000000000000",
+        "timestamp": 1777836800,
+        "priority": "P1",
+        "category": "MEDICAL",
+        "hop_count": 2,
+        "ttl": 5,
+        "sequence": 42,
+        "flags": 55,
+        "payload_hex": "020042656b6e656c6c696e67206f6e646572207075696e",
+        "signature_hex": "f08e17c26672954edaa9d85e9db4c6bf56064b5e0cb73e9c90a2e828e630d7a007fe810c15ab53d24b290137ba37def2141eed7e7f4af2245ed83e7533eb3a00",
+        "location": {
+          "latitude": 52.37021,
+          "longitude": 4.89516,
+          "accuracy_m": 8.0
+        }
+      }
+    },
+    {
+      "name": "signed-ack",
+      "note": "operator acknowledgement",
+      "encoded_hex": "1211b9533ecd05885e9856475aa754630badc0ffee0000c2eb0b00072b0000001900021a74b50579c5421165656e68656964206f6e6465727765671f41b18fabd8b689d4648e87740857f8152b4514746ff1bf7434b88f791b824ce39cd20611de9874915a65af278cfa8683c9ac321848a4035570c1082daf1506a03e",
+      "signing_image_hex": "1211b9533ecd05885e9856475aa754630badc0ffee0000c2eb0b00002b0000001900021a74b50579c5421165656e68656964206f6e646572776567",
+      "fields": {
+        "message_type": "ACK",
+        "message_id_hex": "b9533ecd05885e98",
+        "source_id_hex": "56475aa75463",
+        "destination_id_hex": "0badc0ffee00",
+        "timestamp": 1777836800,
+        "priority": "P1",
+        "category": "MEDICAL",
+        "hop_count": 0,
+        "ttl": 7,
+        "sequence": 43,
+        "flags": 17,
+        "payload_hex": "021a74b50579c5421165656e68656964206f6e646572776567",
+        "signature_hex": "1f41b18fabd8b689d4648e87740857f8152b4514746ff1bf7434b88f791b824ce39cd20611de9874915a65af278cfa8683c9ac321848a4035570c1082daf1506",
+        "location": null
+      }
+    },
+    {
+      "name": "bulletin-utf8",
+      "note": "broadcast with multi-byte UTF-8",
+      "encoded_hex": "1430aabbccddeeff001156475aa7546300000000000000c2eb0bd03f0700000038004472696e6b7761746572206265736368696b626161722062696a20737465756e70756e74204e6f6f726420e2809420746f742032303a30300dde",
+      "signing_image_hex": null,
+      "fields": {
+        "message_type": "BULLETIN",
+        "message_id_hex": "aabbccddeeff0011",
+        "source_id_hex": "56475aa75463",
+        "destination_id_hex": "000000000000",
+        "timestamp": 1777836800,
+        "priority": "P4",
+        "category": "WATER",
+        "hop_count": 3,
+        "ttl": 15,
+        "sequence": 7,
+        "flags": 48,
+        "payload_hex": "4472696e6b7761746572206265736368696b626161722062696a20737465756e70756e74204e6f6f726420e2809420746f742032303a3030",
+        "signature_hex": null,
+        "location": null
+      }
+    },
+    {
+      "name": "edge-zero-fields",
+      "note": "all-zero ids, epoch time, ttl 0, emoji",
+      "encoded_hex": "11000000000000000000000000000000000000000000000000000000000000001200f09f9a9120c3a9c3a8c3aa20e4b8ade6968747f3",
+      "signing_image_hex": null,
+      "fields": {
+        "message_type": "TEXT",
+        "message_id_hex": "0000000000000000",
+        "source_id_hex": "000000000000",
+        "destination_id_hex": "000000000000",
+        "timestamp": 1577836800,
+        "priority": "P1",
+        "category": "MEDICAL",
+        "hop_count": 0,
+        "ttl": 0,
+        "sequence": 0,
+        "flags": 0,
+        "payload_hex": "f09f9a9120c3a9c3a8c3aa20e4b8ade69687",
+        "signature_hex": null,
+        "location": null
+      }
+    }
+  ],
+  "payloads": [
+    {
+      "name": "emergency",
+      "encoded_hex": "020042656b6e656c6c696e67206f6e646572207075696e",
+      "fields": {
+        "description": "Beknelling onder puin",
+        "people_affected": 2,
+        "case_id_hex": ""
+      }
+    },
+    {
+      "name": "emergency-with-case",
+      "encoded_hex": "00011122334455667788757064617465",
+      "fields": {
+        "description": "update",
+        "people_affected": 0,
+        "case_id_hex": "1122334455667788"
+      }
+    },
+    {
+      "name": "ack",
+      "encoded_hex": "0001020304050607086f6e7476616e67656e",
+      "fields": {
+        "kind": "RECEIVED",
+        "reference_id_hex": "0102030405060708",
+        "note": "ontvangen"
+      }
+    },
+    {
+      "name": "status",
+      "encoded_hex": "0102030405060708020000616d62756c616e6365203137",
+      "fields": {
+        "case_id_hex": "0102030405060708",
+        "status": "DISPATCHED",
+        "priority": "P1",
+        "category": "MEDICAL",
+        "note": "ambulance 17"
+      }
+    },
+    {
+      "name": "presence",
+      "encoded_hex": "40030001537465756e70756e74204e6f6f7264",
+      "fields": {
+        "battery_percent": 64,
+        "capabilities": 3,
+        "role": 1,
+        "display_name": "Steunpunt Noord"
+      }
+    },
+    {
+      "name": "identity",
+      "encoded_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b80244415245532050413058595a",
+      "fields": {
+        "public_key_hex": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+        "role": 2,
+        "display_name": "DARES PA0XYZ"
+      }
+    }
+  ]
+}
