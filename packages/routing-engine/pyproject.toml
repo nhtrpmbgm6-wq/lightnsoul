@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "remp-routing-engine"
+version = "1.0.0"
+description = "Transport selection, store-and-forward outbox and the receive pipeline for REMP"
+requires-python = ">=3.11"
+dependencies = ["remp-protocol", "remp-transport-core", "remp-crypto"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
