@@ -18,8 +18,8 @@ Map<String, dynamic> loadVectors() {
   // Walk up from the package directory to the repository root.
   var directory = Directory.current;
   for (var depth = 0; depth < 6; depth++) {
-    final candidate = File(
-        '${directory.path}/docs/protocol/vectors/remp-v1-vectors.json');
+    final candidate =
+        File('${directory.path}/docs/protocol/vectors/remp-v1-vectors.json');
     if (candidate.existsSync()) {
       return jsonDecode(candidate.readAsStringSync()) as Map<String, dynamic>;
     }
@@ -88,11 +88,15 @@ void main() {
 
       test('$name decodes to the expected fields', () {
         final frame = Frame.decode(fromHex(expectedHex));
-        expect(frame.messageType.name.toUpperCase().replaceAll('SYNCREQUEST', 'SYNC_REQUEST'),
+        expect(
+            frame.messageType.name
+                .toUpperCase()
+                .replaceAll('SYNCREQUEST', 'SYNC_REQUEST'),
             equals(fields['message_type']));
         expect(toHex(frame.messageId), equals(fields['message_id_hex']));
         expect(toHex(frame.sourceId), equals(fields['source_id_hex']));
-        expect(toHex(frame.destinationId), equals(fields['destination_id_hex']));
+        expect(
+            toHex(frame.destinationId), equals(fields['destination_id_hex']));
         expect(frame.timestamp, equals(fields['timestamp']));
         expect(frame.priority.label, equals(fields['priority']));
         expect(frame.category.name.toUpperCase(), equals(fields['category']));
@@ -158,7 +162,8 @@ void main() {
 
   test('the test identity reproduces its published node id', () {
     final identity = vectors['test_identity'] as Map<String, dynamic>;
-    final device = DeviceIdentity.fromSeed(fromHex(identity['seed_hex'] as String));
+    final device =
+        DeviceIdentity.fromSeed(fromHex(identity['seed_hex'] as String));
     expect(toHex(device.publicKey), equals(identity['public_key_hex']));
     expect(toHex(device.nodeId), equals(identity['node_id_hex']));
   });
@@ -182,14 +187,16 @@ void main() {
           case 'ack':
             final payload = AckPayload.decode(bytes);
             expect(payload.kind.name.toUpperCase(), equals(fields['kind']));
-            expect(toHex(payload.referenceId), equals(fields['reference_id_hex']));
+            expect(
+                toHex(payload.referenceId), equals(fields['reference_id_hex']));
             expect(payload.note, equals(fields['note']));
             expect(toHex(payload.encode()), equals(row['encoded_hex']));
           case 'status':
             final payload = StatusPayload.decode(bytes);
             expect(payload.status, equals(fields['status']));
             expect(payload.priority!.label, equals(fields['priority']));
-            expect(payload.category!.name.toUpperCase(), equals(fields['category']));
+            expect(payload.category!.name.toUpperCase(),
+                equals(fields['category']));
             expect(payload.note, equals(fields['note']));
             expect(toHex(payload.encode()), equals(row['encoded_hex']));
           case 'presence':

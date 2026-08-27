@@ -23,7 +23,8 @@ Uint8List deriveNodeId(List<int> publicKey) {
     throw EncodeException(
         'ed25519 public key must be 32 bytes, got ${publicKey.length}');
   }
-  return Uint8List.fromList(sha256.convert(publicKey).bytes.sublist(0, nodeIdSize));
+  return Uint8List.fromList(
+      sha256.convert(publicKey).bytes.sublist(0, nodeIdSize));
 }
 
 bool nodeIdMatches(List<int> nodeId, List<int> publicKey) {
@@ -46,7 +47,8 @@ bool nodeIdMatches(List<int> nodeId, List<int> publicKey) {
 /// the same id and downstream deduplication still works.
 Uint8List deriveMessageId(List<int> sourceId, int sequence, int timestamp) {
   if (sourceId.length != nodeIdSize) {
-    throw EncodeException('source_id must be $nodeIdSize bytes, got ${sourceId.length}');
+    throw EncodeException(
+        'source_id must be $nodeIdSize bytes, got ${sourceId.length}');
   }
   if (sequence < 0 || sequence > 0xFFFFFFFF) {
     throw EncodeException('sequence out of range: $sequence');
@@ -71,18 +73,17 @@ Uint8List deriveMessageId(List<int> sourceId, int sequence, int timestamp) {
 /// exists to prevent. Nothing load-bearing depends on a sender's clock:
 /// deduplication keys on the message id, replay protection on the sequence
 /// counter, and expiry is measured by each node against its own clock.
-int clampTimestamp(int value) =>
-    value < minTimestamp ? minTimestamp : (value > maxTimestamp ? maxTimestamp : value);
+int clampTimestamp(int value) => value < minTimestamp
+    ? minTimestamp
+    : (value > maxTimestamp ? maxTimestamp : value);
 
 /// Whether a claimed timestamp is close enough to ours to display as-is.
 bool timestampIsPlausible(int value, int now, {int toleranceSeconds = 86400}) =>
     (value - now).abs() <= toleranceSeconds;
 
 /// Human-facing short form used in the UI and logs.
-String shortId(List<int> value) => value
-    .map((b) => b.toRadixString(16).padLeft(2, '0'))
-    .join()
-    .toUpperCase();
+String shortId(List<int> value) =>
+    value.map((b) => b.toRadixString(16).padLeft(2, '0')).join().toUpperCase();
 
 Uint8List _uint32le(int value) {
   final out = Uint8List(4);

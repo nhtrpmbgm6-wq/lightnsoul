@@ -66,7 +66,8 @@ class PublicIdentity {
 
 /// A private Ed25519 identity.
 class DeviceIdentity {
-  DeviceIdentity._(this._keyPair) : public = PublicIdentity(_keyPair.publicKey.bytes);
+  DeviceIdentity._(this._keyPair)
+      : public = PublicIdentity(_keyPair.publicKey.bytes);
 
   final ed.KeyPair _keyPair;
   final PublicIdentity public;
@@ -86,7 +87,8 @@ class DeviceIdentity {
   List<int> get publicKey => public.publicKey;
 
   /// The 32-byte seed. Only for persistence into platform key storage.
-  Uint8List exportSeed() => Uint8List.fromList(_keyPair.privateKey.bytes.sublist(0, 32));
+  Uint8List exportSeed() =>
+      Uint8List.fromList(_keyPair.privateKey.bytes.sublist(0, 32));
 
   Uint8List sign(List<int> message) =>
       ed.sign(_keyPair.privateKey, Uint8List.fromList(message));

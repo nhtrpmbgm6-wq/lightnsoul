@@ -1,0 +1,29 @@
+<!-- Merge these into ios/Runner/Info.plist.
+
+     The background modes are what let the app keep relaying while it is not on
+     screen. Without bluetooth-peripheral the phone stops advertising as soon as
+     it is backgrounded; without bluetooth-central it stops scanning. Either way
+     the handset silently stops being a node in the mesh, which is the failure
+     mode hardest to notice and most damaging in the field. -->
+
+<key>UIBackgroundModes</key>
+<array>
+    <string>bluetooth-central</string>
+    <string>bluetooth-peripheral</string>
+</array>
+
+<!-- These strings are shown to the user verbatim. They say what the app really
+     does with each permission, because a person who does not understand the
+     request denies it, and a denied Bluetooth permission means no emergency
+     message leaves the phone. -->
+
+<key>NSBluetoothAlwaysUsageDescription</key>
+<string>Bluetooth wordt gebruikt om noodberichten uit te wisselen met toestellen in de buurt, ook zonder internet of mobiel netwerk.</string>
+
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>Uw positie wordt alleen meegestuurd met een noodmelding, zodat hulpverleners weten waar u bent.</string>
+
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>Uw positie wordt alleen meegestuurd met een noodmelding, zodat hulpverleners weten waar u bent.</string>
+
+<!-- No NSAppTransportSecurity exceptions: the app makes no network requests. -->

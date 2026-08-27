@@ -8,8 +8,10 @@ import 'dart:typed_data';
 import 'package:remp/remp.dart';
 import 'package:test/test.dart';
 
-final Uint8List nodeA = Uint8List.fromList(<int>[0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6]);
-final Uint8List nodeB = Uint8List.fromList(<int>[0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6]);
+final Uint8List nodeA =
+    Uint8List.fromList(<int>[0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6]);
+final Uint8List nodeB =
+    Uint8List.fromList(<int>[0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6]);
 final Uint8List mid = Uint8List.fromList(<int>[1, 2, 3, 4, 5, 6, 7, 8]);
 
 Frame makeFrame({
@@ -63,7 +65,8 @@ void main() {
       expect(Flags.has(lying.flags, Flags.signed), isFalse);
       expect(Flags.has(lying.flags, Flags.hasLocation), isFalse);
 
-      final honest = makeFrame(signature: List<int>.filled(64, 1), flags: Flags.none);
+      final honest =
+          makeFrame(signature: List<int>.filled(64, 1), flags: Flags.none);
       expect(Flags.has(honest.flags, Flags.signed), isTrue);
     });
 
@@ -90,7 +93,8 @@ void main() {
     });
 
     test('withHop refuses a dead frame', () {
-      expect(() => makeFrame(ttl: 0).withHop(), throwsA(isA<EncodeException>()));
+      expect(
+          () => makeFrame(ttl: 0).withHop(), throwsA(isA<EncodeException>()));
     });
 
     test('the signing image is stable across relays', () {
@@ -124,23 +128,26 @@ void main() {
       final raw = makeFrame().encode();
       raw[0] = (9 << 4) | (raw[0] & 0x0F);
       final body = raw.sublist(0, raw.length - 2);
-      ByteData.view(raw.buffer).setUint16(body.length, crc16(body), Endian.little);
-      expect(() => Frame.decode(raw), throwsA(isA<UnsupportedVersionException>()));
+      ByteData.view(raw.buffer)
+          .setUint16(body.length, crc16(body), Endian.little);
+      expect(
+          () => Frame.decode(raw), throwsA(isA<UnsupportedVersionException>()));
     });
 
     test('a lying payload length is rejected', () {
       final raw = makeFrame().encode();
       ByteData.view(raw.buffer).setUint16(fixedHeaderSize, 999, Endian.little);
       final body = raw.sublist(0, raw.length - 2);
-      ByteData.view(raw.buffer).setUint16(body.length, crc16(body), Endian.little);
+      ByteData.view(raw.buffer)
+          .setUint16(body.length, crc16(body), Endian.little);
       expect(() => Frame.decode(raw), throwsA(isA<DecodeException>()));
     });
 
     test('arbitrary bytes never crash the decoder', () {
       final random = Random(20260827);
       for (var trial = 0; trial < 500; trial++) {
-        final blob = Uint8List.fromList(
-            List<int>.generate(random.nextInt(200), (_) => random.nextInt(256)));
+        final blob = Uint8List.fromList(List<int>.generate(
+            random.nextInt(200), (_) => random.nextInt(256)));
         try {
           Frame.decode(blob);
         } on DecodeException {
@@ -153,7 +160,8 @@ void main() {
       final random = Random(7);
       for (var trial = 0; trial < 300; trial++) {
         final frame = Frame(
-          messageType: MessageType.values[random.nextInt(MessageType.values.length)],
+          messageType:
+              MessageType.values[random.nextInt(MessageType.values.length)],
           messageId: List<int>.generate(8, (_) => random.nextInt(256)),
           sourceId: List<int>.generate(6, (_) => random.nextInt(256)),
           destinationId: List<int>.generate(6, (_) => random.nextInt(256)),
@@ -163,7 +171,8 @@ void main() {
           hopCount: random.nextInt(16),
           ttl: random.nextInt(16),
           sequence: random.nextInt(0x7FFFFFFF),
-          payload: List<int>.generate(random.nextInt(300), (_) => random.nextInt(256)),
+          payload: List<int>.generate(
+              random.nextInt(300), (_) => random.nextInt(256)),
           signature: random.nextBool() ? List<int>.filled(64, 0xab) : null,
           location: random.nextBool()
               ? Location(random.nextDouble() * 180 - 90,
@@ -331,7 +340,9 @@ void main() {
       final reassembler = Reassembler(maxPending: 4);
       for (var group = 0; group < 20; group++) {
         reassembler.feed(fragment(
-            makeFrame(payload: List<int>.filled(300, 0x7b)).encode(), 48, group)[0]);
+            makeFrame(payload: List<int>.filled(300, 0x7b)).encode(),
+            48,
+            group)[0]);
       }
       expect(reassembler.pendingGroups, lessThanOrEqualTo(4));
       expect(reassembler.droppedIncomplete, greaterThan(0));

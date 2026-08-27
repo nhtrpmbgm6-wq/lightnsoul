@@ -29,8 +29,7 @@ const int signatureSize = 64;
 const int maxFrameSize = 1024;
 
 /// Largest application payload: [maxFrameSize] minus the worst-case header.
-const int maxPayloadSize =
-    maxFrameSize - 32 - 9 - signatureSize - 2 - 2;
+const int maxPayloadSize = maxFrameSize - 32 - 9 - signatureSize - 2 - 2;
 
 /// MeshCore `MAX_CHANNEL_DATA_LENGTH`, from the published companion protocol.
 /// A REMP frame larger than this must be fragmented before it can ride LoRa.
@@ -155,8 +154,8 @@ enum MessageStatus {
       this == MessageStatus.expired ||
       this == MessageStatus.closed;
 
-  static MessageStatus fromWire(String value) => MessageStatus.values
-      .firstWhere((s) => s.wire == value.toUpperCase(),
+  static MessageStatus fromWire(String value) =>
+      MessageStatus.values.firstWhere((s) => s.wire == value.toUpperCase(),
           orElse: () => MessageStatus.draft);
 }
 

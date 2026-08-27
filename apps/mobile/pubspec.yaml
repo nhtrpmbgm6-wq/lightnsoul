@@ -1,0 +1,58 @@
+name: remp_app
+description: >-
+  REMP emergency communication app for iOS and Android. Works with no internet,
+  no mobile network and no Wi-Fi: messages travel over Bluetooth between nearby
+  handsets and, where a MeshCore companion radio is present, onward over LoRa
+  to a noodsteunpunt.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # The protocol, crypto and transport abstraction. Pure Dart, tested on the
+  # command line by `dart test` in that package.
+  remp:
+    path: packages/remp
+
+  # BLE. flutter_blue_plus is the pick because it exposes CoreBluetooth state
+  # restoration on iOS and works with a foreground service on Android, which is
+  # what background message relay needs. See docs/research/PHASE0-DECISIONS.md.
+  flutter_blue_plus: ^1.32.0
+
+  # Encrypted local database. SQLCipher, not plain sqflite: the device holds
+  # identifiable information about people in an emergency.
+  sqflite_sqlcipher: ^3.1.0
+  path: ^1.9.0
+  path_provider: ^2.1.3
+
+  # Platform key storage: Keychain on iOS, Android Keystore on Android.
+  flutter_secure_storage: ^9.2.2
+
+  # Position. No network fallback is configured: a location that needs the
+  # internet is useless here.
+  geolocator: ^12.0.0
+
+  # Offline map rendering from a locally stored MBTiles pack.
+  flutter_map: ^7.0.0
+  flutter_map_mbtiles: ^0.2.0
+  latlong2: ^0.9.1
+
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+  assets:
+    - assets/maps/

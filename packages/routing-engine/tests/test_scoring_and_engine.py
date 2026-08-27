@@ -280,3 +280,48 @@ async def test_degraded_transport_is_still_usable(
         assert RoutingEngine(registry).plan(frame_for(identity)).deliverable
     finally:
         await registry.stop()
+
+
+async def test_an_addressed_frame_may_ride_a_broadcast_only_bearer(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    """Found by the demonstration run: without this, no ACK ever gets home.
+
+    Every bearer in the emergency stack - a LoRa channel, a phone mesh - is a
+    broadcast medium. REMP carries its own destination and receivers filter on
+    it, so an addressed frame is delivered by broadcasting it. Rejecting such a
+    bearer meant a gateway could acknowledge a citizen's P1 and have the
+    acknowledgement sit in its outbox forever.
+    """
+    import dataclasses as dc
+
+    broadcast_only = make_transport(TransportKind.MESHCORE_BLE, medium)
+    broadcast_only.capabilities = dc.replace(
+        broadcast_only.capabilities, supports_unicast=False, supports_broadcast=True
+    )
+    registry = await registry_with(broadcast_only)
+    try:
+        addressed = frame_for(identity, destination=DeviceIdentity.generate().node_id)
+        assert not addressed.is_broadcast
+        plan = RoutingEngine(registry).plan(addressed)
+        assert plan.chosen == (TransportKind.MESHCORE_BLE,), plan.explain()
+    finally:
+        await registry.stop()
+
+
+async def test_a_bearer_that_can_do_neither_is_still_rejected(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    import dataclasses as dc
+
+    useless = make_transport(TransportKind.MESHCORE_BLE, medium)
+    useless.capabilities = dc.replace(
+        useless.capabilities, supports_unicast=False, supports_broadcast=False
+    )
+    registry = await registry_with(useless)
+    try:
+        addressed = frame_for(identity, destination=DeviceIdentity.generate().node_id)
+        plan = RoutingEngine(registry).plan(addressed)
+        assert plan.candidates[0].rejected is RejectionReason.NO_UNICAST
+    finally:
+        await registry.stop()

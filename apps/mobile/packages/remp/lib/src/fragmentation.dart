@@ -28,7 +28,9 @@ const int maxFragments = 255;
 /// REMP v1 frame can never start with 0xF6 - its first byte is 0x10-0x1F - but
 /// this codec also carries opaque payloads, so it does not lean on that alone.
 bool isFragment(List<int> data) {
-  if (data.length < fragmentHeaderSize || data[0] != fragmentMagic) return false;
+  if (data.length < fragmentHeaderSize || data[0] != fragmentMagic) {
+    return false;
+  }
   final index = data[3];
   final total = data[4];
   return total > 0 && index < total;
@@ -66,10 +68,12 @@ List<Uint8List> fragment(List<int> frameBytes, int mtu, int groupId) {
             : start + chunkSize;
         final unit = Uint8List(fragmentHeaderSize + (end - start));
         unit[0] = fragmentMagic;
-        ByteData.view(unit.buffer).setUint16(1, groupId & 0xFFFF, Endian.little);
+        ByteData.view(unit.buffer)
+            .setUint16(1, groupId & 0xFFFF, Endian.little);
         unit[3] = index;
         unit[4] = total;
-        unit.setRange(fragmentHeaderSize, unit.length, frameBytes.sublist(start, end));
+        unit.setRange(
+            fragmentHeaderSize, unit.length, frameBytes.sublist(start, end));
         return unit;
       })(),
   ];
@@ -101,7 +105,8 @@ class _Assembly {
 /// for its RAM than half-received bulletins, and an attacker flooding first
 /// fragments must not be able to exhaust it.
 class Reassembler {
-  Reassembler({this.maxPending = 32, this.timeoutMs = 120000, int Function()? clock})
+  Reassembler(
+      {this.maxPending = 32, this.timeoutMs = 120000, int Function()? clock})
       : _clock = clock ?? _defaultClock;
 
   final int maxPending;
@@ -123,8 +128,8 @@ class Reassembler {
     if (!isFragment(data)) return Uint8List.fromList(data);
 
     final bytes = Uint8List.fromList(data);
-    final groupId =
-        ByteData.view(bytes.buffer, bytes.offsetInBytes).getUint16(1, Endian.little);
+    final groupId = ByteData.view(bytes.buffer, bytes.offsetInBytes)
+        .getUint16(1, Endian.little);
     final index = bytes[3];
     final total = bytes[4];
     final payload = bytes.sublist(fragmentHeaderSize);

@@ -152,32 +152,44 @@ class GatewayService:
         highest = (row["s"] if row and row["s"] is not None else 0) or 0
         self.sequence = SequenceCounter.restore(int(highest))
 
+    def _register(self, provider: object) -> None:
+        """Register a provider unless one of that kind is already present.
+
+        Lets an embedder - the demonstration harness, an integration test, a
+        site with an unusual radio - inject its own transport before start()
+        and have the service leave it alone, instead of the service overwriting
+        it with a placeholder.
+        """
+        kind = provider.capabilities.kind  # type: ignore[attr-defined]
+        if self.registry.get(kind) is None:
+            self.registry.register(provider)  # type: ignore[arg-type]
+
     def build_transports(self) -> None:
         """Register every transport this deployment offers, available or not."""
         if self.config.enable_meshcore:
             link = self._build_meshcore_link()
             if link is not None:
-                self.registry.register(
+                self._register(
                     MeshCoreBLETransport(link, channel_name=self.config.meshcore_channel)
                 )
             else:
-                self.registry.register(
+                self._register(
                     TransportUnavailable(
                         TransportKind.MESHCORE_BLE,
                         "no MeshCore companion radio configured (set REMP_MESHCORE_LINK)",
                     )
                 )
         else:
-            self.registry.register(
+            self._register(
                 TransportUnavailable(TransportKind.MESHCORE_BLE, "disabled by configuration")
             )
 
         if self.config.enable_ip:
-            self.registry.register(
+            self._register(
                 IPTransport(IPMode.LAN, udp_port=self.config.ip_udp_port)
             )
         else:
-            self.registry.register(
+            self._register(
                 TransportUnavailable(TransportKind.IP, "disabled by configuration")
             )
 
@@ -186,14 +198,14 @@ class GatewayService:
             backend = SimulatedAirLinkBackend(
                 SimulatedPhone(self.config.node_name, (0.0, 0.0)), self._airlink_mesh
             )
-            self.registry.register(AirLinkTransport(backend))
+            self._register(AirLinkTransport(backend))
         else:
-            self.registry.register(
+            self._register(
                 AirLinkTransport(NullAirLinkBackend(AIRLINK_STATUS_SUMMARY))
             )
 
         for kind, reason in PLANNED_TRANSPORTS.items():
-            self.registry.register(TransportUnavailable(kind, reason))
+            self._register(TransportUnavailable(kind, reason))
 
     def _build_meshcore_link(self) -> CompanionLink | None:
         spec = self.config.meshcore_link.strip()

@@ -189,7 +189,8 @@ abstract class TransportProvider {
 
   Stream<InboundFrame> get inbound => _inbound.stream;
 
-  Future<List<PeerRef>> discover({Duration timeout = const Duration(seconds: 10)});
+  Future<List<PeerRef>> discover(
+      {Duration timeout = const Duration(seconds: 10)});
 
   Future<bool> connect({PeerRef? peer});
 
@@ -205,7 +206,8 @@ abstract class TransportProvider {
   Future<bool> send(Uint8List frameBytes, {PeerRef? peer}) async {
     if (!status.canSend) {
       metrics.sendFailures++;
-      throw NotConnectedException('${capabilities.kind.wire} is ${status.name}');
+      throw NotConnectedException(
+          '${capabilities.kind.wire} is ${status.name}');
     }
     for (final unit in _prepareUnits(frameBytes)) {
       if (!await sendUnit(unit, peer)) {
@@ -300,7 +302,8 @@ class UnavailableTransport extends TransportProvider {
   final TransportCapabilities capabilities;
 
   @override
-  Future<List<PeerRef>> discover({Duration timeout = const Duration(seconds: 10)}) async =>
+  Future<List<PeerRef>> discover(
+          {Duration timeout = const Duration(seconds: 10)}) async =>
       const <PeerRef>[];
 
   @override

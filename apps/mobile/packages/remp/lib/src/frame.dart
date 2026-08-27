@@ -48,8 +48,9 @@ int encodeAccuracy(double? metres) {
   return code < 0 ? 0 : (code > 254 ? 254 : code);
 }
 
-double? decodeAccuracy(int code) =>
-    code == accuracyUnknown ? null : math.pow(2, (code - accuracyOffset) / 8).toDouble();
+double? decodeAccuracy(int code) => code == accuracyUnknown
+    ? null
+    : math.pow(2, (code - accuracyOffset) / 8).toDouble();
 
 /// A position fix carried inside a frame.
 class Location {
@@ -118,7 +119,9 @@ class Frame {
     if (hopCount < 0 || hopCount > maxHopCount) {
       throw EncodeException('hop_count out of range: $hopCount');
     }
-    if (ttl < 0 || ttl > maxTtl) throw EncodeException('ttl out of range: $ttl');
+    if (ttl < 0 || ttl > maxTtl) {
+      throw EncodeException('ttl out of range: $ttl');
+    }
     if (sequence < 0 || sequence > 0xFFFFFFFF) {
       throw EncodeException('sequence out of range: $sequence');
     }
@@ -128,7 +131,8 @@ class Frame {
     }
     final epochOffset = timestamp - rempEpoch;
     if (epochOffset < 0 || epochOffset > 0xFFFFFFFF) {
-      throw EncodeException('timestamp outside representable range: $timestamp');
+      throw EncodeException(
+          'timestamp outside representable range: $timestamp');
     }
   }
 
@@ -152,7 +156,8 @@ class Frame {
   /// frame must not be able to lie about its own body.
   final int flags;
 
-  static int _normaliseFlags(int flags, List<int>? signature, Location? location) {
+  static int _normaliseFlags(
+      int flags, List<int>? signature, Location? location) {
     var out = flags & ~(Flags.signed | Flags.hasLocation | Flags.reserved7);
     if (signature != null) out |= Flags.signed;
     if (location != null) out |= Flags.hasLocation;
@@ -168,7 +173,9 @@ class Frame {
 
   /// The copy a relay should transmit: +1 hop, -1 ttl, RELAYED set.
   Frame withHop() {
-    if (ttl <= 0) throw const EncodeException('cannot relay a frame with ttl 0');
+    if (ttl <= 0) {
+      throw const EncodeException('cannot relay a frame with ttl 0');
+    }
     return copyWith(
       hopCount: math.min(hopCount + 1, maxHopCount),
       ttl: ttl - 1,
@@ -205,10 +212,13 @@ class Frame {
         hopCount: hopCount ?? this.hopCount,
         ttl: ttl ?? this.ttl,
         sequence: sequence ?? this.sequence,
-        location: identical(location, _sentinel) ? this.location : location as Location?,
+        location: identical(location, _sentinel)
+            ? this.location
+            : location as Location?,
         payload: payload ?? this.payload,
-        signature:
-            identical(signature, _sentinel) ? this.signature : signature as List<int>?,
+        signature: identical(signature, _sentinel)
+            ? this.signature
+            : signature as List<int>?,
         flags: flags ?? this.flags,
       );
 
@@ -250,8 +260,10 @@ class Frame {
     if (here != null) {
       final block = Uint8List(locationBlockSize);
       final blockView = ByteData.view(block.buffer);
-      blockView.setInt32(0, (here.latitude * coordScale).round(), Endian.little);
-      blockView.setInt32(4, (here.longitude * coordScale).round(), Endian.little);
+      blockView.setInt32(
+          0, (here.latitude * coordScale).round(), Endian.little);
+      blockView.setInt32(
+          4, (here.longitude * coordScale).round(), Endian.little);
       block[8] = encodeAccuracy(here.accuracyM);
       builder.add(block);
     }
@@ -273,9 +285,11 @@ class Frame {
 
     final out = Uint8List(body.length + crcSize);
     out.setRange(0, body.length, body);
-    ByteData.view(out.buffer).setUint16(body.length, crc16(body), Endian.little);
+    ByteData.view(out.buffer)
+        .setUint16(body.length, crc16(body), Endian.little);
     if (out.length > maxFrameSize) {
-      throw FrameTooLargeException('frame is ${out.length} bytes, max $maxFrameSize');
+      throw FrameTooLargeException(
+          'frame is ${out.length} bytes, max $maxFrameSize');
     }
     return out;
   }
@@ -291,17 +305,22 @@ class Frame {
     }
 
     final version = buffer[0] >> 4;
-    if (version != protocolVersion) throw UnsupportedVersionException(version);
+    if (version != protocolVersion) {
+      throw UnsupportedVersionException(version);
+    }
 
     final body = Uint8List.sublistView(buffer, 0, buffer.length - crcSize);
-    final trailing =
-        ByteData.view(buffer.buffer, buffer.offsetInBytes).getUint16(body.length, Endian.little);
-    if (crc16(body) != trailing) throw const ChecksumException('CRC-16 mismatch');
+    final trailing = ByteData.view(buffer.buffer, buffer.offsetInBytes)
+        .getUint16(body.length, Endian.little);
+    if (crc16(body) != trailing) {
+      throw const ChecksumException('CRC-16 mismatch');
+    }
 
     final view = ByteData.view(body.buffer, body.offsetInBytes, body.length);
     final messageType = MessageType.fromValue(buffer[0] & 0x0F);
     if (messageType == null) {
-      throw DecodeException('unknown message_type: 0x${(buffer[0] & 0x0F).toRadixString(16)}');
+      throw DecodeException(
+          'unknown message_type: 0x${(buffer[0] & 0x0F).toRadixString(16)}');
     }
     final flags = body[1];
     final prioCat = body[26];
@@ -325,7 +344,9 @@ class Frame {
       offset += locationBlockSize;
     }
 
-    if (body.length < offset + 2) throw const DecodeException('truncated payload length');
+    if (body.length < offset + 2) {
+      throw const DecodeException('truncated payload length');
+    }
     final payloadLength = view.getUint16(offset, Endian.little);
     offset += 2;
     final signatureLength = Flags.has(flags, Flags.signed) ? signatureSize : 0;
@@ -374,7 +395,8 @@ class Frame {
       other.flags == flags;
 
   @override
-  int get hashCode => Object.hash(messageType, messageIdHex, timestamp, sequence, flags);
+  int get hashCode =>
+      Object.hash(messageType, messageIdHex, timestamp, sequence, flags);
 
   @override
   String toString() =>

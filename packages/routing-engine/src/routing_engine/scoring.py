@@ -27,7 +27,7 @@ class RejectionReason(enum.StrEnum):
     ENERGY_BUDGET = "energy cost exceeds what this priority may spend"
     MONETARY_BUDGET = "monetary cost exceeds what this priority may spend"
     TRUST_TOO_LOW = "transport trust level is below the policy minimum"
-    NO_UNICAST = "frame is addressed but the transport cannot unicast"
+    NO_UNICAST = "frame is addressed but the transport can neither unicast nor broadcast"
     NO_BROADCAST = "frame is a broadcast but the transport cannot broadcast"
     QUARANTINED = "transport has been quarantined after repeated hard failures"
 
@@ -105,10 +105,22 @@ def score_transport(
         return Candidate(kind, 0.0, RejectionReason.TRUST_TOO_LOW)
     if frame.is_broadcast and not caps.supports_broadcast:
         return Candidate(kind, 0.0, RejectionReason.NO_BROADCAST)
-    if not frame.is_broadcast and not caps.supports_unicast:
+    if not frame.is_broadcast and not (caps.supports_unicast or caps.supports_broadcast):
         return Candidate(kind, 0.0, RejectionReason.NO_UNICAST)
 
     components: dict[str, float] = {}
+
+    # An addressed frame may ride a broadcast-only bearer.  REMP carries its
+    # own destination and every receiver filters on it, so a LoRa channel or a
+    # phone mesh delivers an addressed message perfectly well by broadcasting
+    # it.  Requiring unicast here was a real defect: it meant an acknowledgement
+    # addressed back to a citizen could never leave a gateway, because every
+    # bearer in the emergency stack is a broadcast medium.
+    #
+    # The cost is metadata: everyone in range sees who is talking to whom.  That
+    # is already true of the mesh, and REMP's answer is to encrypt the payload
+    # for a group when the content is sensitive - not to pretend the bearer is
+    # point to point.
 
     # Reachability: how far this bearer carries.  A P1 heading for a crisis
     # organisation wants the furthest reach; a link-local text to the person
