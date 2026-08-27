@@ -203,13 +203,20 @@ class Bridge:
 
 
 async def wait_for(predicate, timeout: float, description: str) -> bool:
-    """Poll ``predicate`` until it is true or ``timeout`` elapses."""
+    """Poll ``predicate`` until it is true or ``timeout`` elapses.
+
+    The timeouts below are deliberately generous. A healthy run completes each
+    step in well under a second, so a long timeout costs nothing; but a first
+    send attempt that lands before the bridge has finished connecting falls into
+    the P1 backoff schedule (5 s, then 10 s, then 20 s), and a timeout tuned to
+    the happy path turns that into an intermittently failing demonstration.
+    """
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if predicate():
             return True
         await asyncio.sleep(0.1)
-    print(f"      TIMED OUT waiting for {description}")
+    print(f"      TIMED OUT waiting for {description} after {timeout:.0f}s")
     return False
 
 
@@ -273,7 +280,7 @@ async def run() -> int:
             lambda: any(
                 short_id(m.frame.message_id) == short_id(frame.message_id) for m in bob.received
             ),
-            timeout=10.0,
+            timeout=30.0,
             description="citizen B to hear the report",
         )
         if heard:
@@ -289,7 +296,7 @@ async def run() -> int:
         step("The AirLink bridge hands the report to MeshCore, which carries it over LoRa.")
         await wait_for(
             lambda: any(dt == 0xFF10 for _, dt, _ in citizen_radio.sent_datagrams),
-            timeout=10.0,
+            timeout=30.0,
             description="the bridge to transmit on MeshCore",
         )
         detail(f"datagrams sent on the LoRa side: {len(citizen_radio.sent_datagrams)}")
@@ -300,7 +307,7 @@ async def run() -> int:
         step("The gateway at the noodsteunpunt receives the report.")
         arrived = await wait_for(
             lambda: gateway.repository.message_view(short_id(frame.message_id)) is not None,
-            timeout=15.0,
+            timeout=45.0,
             description="the gateway to store the report",
         )
         if not arrived:
@@ -345,7 +352,7 @@ async def run() -> int:
         step("The ACK returns over the same route.")
         await wait_for(
             lambda: any(m.frame.message_type is MessageType.ACK for m in alice.received),
-            timeout=20.0,
+            timeout=60.0,
             description="the ACK to reach citizen A",
         )
         acks = [m for m in alice.received if m.frame.message_type is MessageType.ACK]
