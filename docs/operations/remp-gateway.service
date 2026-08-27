@@ -1,0 +1,61 @@
+# systemd unit for a gateway installed without Docker.
+#
+#   sudo cp docs/operations/remp-gateway.service /etc/systemd/system/
+#   sudo systemctl edit remp-gateway     # add the two required secrets
+#   sudo systemctl enable --now remp-gateway
+
+[Unit]
+Description=REMP emergency communication gateway
+Documentation=https://github.com/<your-org>/remp
+# Deliberately not After=network-online.target: this service must start and be
+# useful on a machine that has no network at all. Waiting for a network it does
+# not need would delay exactly the situation it exists for.
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=exec
+ExecStart=/opt/remp-venv/bin/python -m gateway.main
+WorkingDirectory=/opt/remp
+
+User=remp
+Group=remp
+# dialout is needed for a USB companion radio.
+SupplementaryGroups=dialout
+
+Environment=REMP_DATA_DIR=/var/lib/remp
+Environment=REMP_HOST=0.0.0.0
+Environment=REMP_PORT=8080
+Environment=REMP_MESHCORE_LINK=serial:/dev/ttyUSB0
+Environment=PYTHONUNBUFFERED=1
+
+# Provide the two secrets via a credential file rather than the environment,
+# so they do not appear in `systemctl show` or the process environment.
+#   sudo systemd-creds encrypt --name=remp-secrets plain.env /etc/remp/secrets.cred
+LoadCredentialEncrypted=remp-secrets:/etc/remp/secrets.cred
+ExecStartPre=/bin/sh -c 'set -a; . "${CREDENTIALS_DIRECTORY}/remp-secrets"; set +a'
+
+Restart=always
+RestartSec=5
+# A gateway that keeps failing must keep trying: during an incident there is
+# nobody to restart it by hand.
+StartLimitIntervalSec=0
+
+# Hardening. A field device sits on a network people plug unknown things into.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/remp
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_BLUETOOTH
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

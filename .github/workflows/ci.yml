@@ -176,7 +176,7 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install --upgrade pip && python -m pip install -r requirements-dev.txt
       - name: Run every stress scenario
-        run: python -m remp_simulator --all-stress --minutes 8 --json simulation-results.json --quiet
+        run: python -m remp_simulator --all-stress --minutes 12 --json simulation-results.json --quiet
         env:
           PYTHONPATH: >-
             packages/remp-protocol/src:packages/crypto/src:packages/transport-core/src:packages/routing-engine/src:simulator/src

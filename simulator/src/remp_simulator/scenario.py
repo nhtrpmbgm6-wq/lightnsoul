@@ -155,7 +155,10 @@ STRESS_SCENARIOS: dict[str, Scenario] = {
     "partitioned": dataclasses.replace(
         REFERENCE_SCENARIO,
         name="partitioned",
-        impairments=Impairments(partition_at_minute=8.0, partition_heals_at_minute=20.0),
+        # Early enough that a short CI run still exercises it: a scenario whose
+        # impairment never fires reports the same numbers as the baseline and
+        # looks like it passed.
+        impairments=Impairments(partition_at_minute=3.0, partition_heals_at_minute=9.0),
     ),
     "gateway-failure": dataclasses.replace(
         REFERENCE_SCENARIO,
@@ -165,7 +168,10 @@ STRESS_SCENARIOS: dict[str, Scenario] = {
     "flat-batteries": dataclasses.replace(
         REFERENCE_SCENARIO,
         name="flat-batteries",
-        impairments=Impairments(battery_drain_per_send=0.35, battery_drain_per_minute=2.2),
+        # Aggressive enough that handsets actually go flat inside a short run.
+        # A stress scenario whose impairment never fires reports the same
+        # numbers as the baseline and looks like it passed.
+        impairments=Impairments(battery_drain_per_send=1.2, battery_drain_per_minute=9.0),
     ),
     "duplicates": dataclasses.replace(
         REFERENCE_SCENARIO,
@@ -184,6 +190,6 @@ STRESS_SCENARIOS: dict[str, Scenario] = {
     "clock-drift": dataclasses.replace(
         REFERENCE_SCENARIO,
         name="clock-drift",
-        impairments=Impairments(clock_drift_seconds=900.0),
+        impairments=Impairments(clock_drift_seconds=900.0, lora_units_per_minute=6.0),
     ),
 }
