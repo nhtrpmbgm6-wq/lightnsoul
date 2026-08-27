@@ -134,10 +134,16 @@ class ReplayGuard:
 
         if sequence > window.highest:
             shift = sequence - window.highest
-            if shift >= self._window_size:
+            if shift > self._window_size:
+                # Everything previously recorded now falls outside the window.
                 window.bitmap = 0
             else:
-                # The old highest itself becomes a "seen" bit as the window slides.
+                # The old highest itself becomes a "seen" bit as the window
+                # slides.  The boundary case shift == window_size matters: the
+                # old highest lands at the last in-window offset, so it must
+                # still be marked.  Treating that as "clear everything" let a
+                # replay of the previous highest through at exactly one window's
+                # distance - found by the property test below.
                 window.bitmap = ((window.bitmap << shift) | (1 << (shift - 1))) & (
                     (1 << self._window_size) - 1
                 )

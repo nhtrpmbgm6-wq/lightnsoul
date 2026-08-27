@@ -240,3 +240,24 @@ def test_arbitrary_bytes_never_crash_the_decoder(blob: bytes) -> None:
         Frame.decode(blob)
     except DecodeError:
         pass
+
+
+def test_clamp_timestamp_keeps_a_broken_clock_able_to_transmit() -> None:
+    """A dead RTC must not be able to silence a call for help."""
+    from remp import MAX_TIMESTAMP, MIN_TIMESTAMP, clamp_timestamp
+
+    assert clamp_timestamp(0) == MIN_TIMESTAMP
+    assert clamp_timestamp(-1) == MIN_TIMESTAMP
+    assert clamp_timestamp(1 << 40) == MAX_TIMESTAMP
+    assert clamp_timestamp(REMP_EPOCH + 1000) == REMP_EPOCH + 1000
+
+    frame = make_frame(timestamp=clamp_timestamp(0))
+    assert Frame.decode(frame.encode()).timestamp == MIN_TIMESTAMP
+
+
+def test_timestamp_plausibility_flags_a_wrong_clock() -> None:
+    from remp import clamp_timestamp, timestamp_is_plausible
+
+    now = REMP_EPOCH + 200_000_000
+    assert timestamp_is_plausible(now - 60, now)
+    assert not timestamp_is_plausible(clamp_timestamp(0), now)

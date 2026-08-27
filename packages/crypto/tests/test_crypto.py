@@ -367,3 +367,25 @@ def test_replay_guard_never_accepts_the_same_sequence_twice(sequences: list[int]
         if guard.accept(b"src123", seq):
             assert seq not in accepted
             accepted.add(seq)
+
+
+def test_replay_guard_boundary_shift_still_remembers_the_previous_highest() -> None:
+    """Regression: a jump of exactly one window used to wipe the old highest.
+
+    Found by the property test above with sequences [435, 499, 435] at the
+    default 64-wide window: 499 - 435 == 64, and clearing the bitmap let the
+    replay of 435 through even though 435 was still inside the window.
+    """
+    guard = ReplayGuard(window_size=64)
+    assert guard.accept(b"src123", 435)
+    assert guard.accept(b"src123", 499)
+    assert not guard.accept(b"src123", 435)
+
+
+def test_replay_guard_forgets_only_what_is_truly_out_of_window() -> None:
+    guard = ReplayGuard(window_size=8)
+    assert guard.accept(b"src123", 100)
+    assert guard.accept(b"src123", 108)  # shift == window_size
+    assert not guard.accept(b"src123", 100)
+    assert guard.accept(b"src123", 117)  # shift > window_size
+    assert not guard.accept(b"src123", 108)  # still inside the new window

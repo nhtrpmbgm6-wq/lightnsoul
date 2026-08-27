@@ -95,6 +95,24 @@ DEFAULT_POLICIES: dict[Priority, PriorityPolicy] = {
     ),
 }
 
+#: How many times a node re-offers a frame it is only *carrying* for someone
+#: else, and how long it waits between offers.
+#:
+#: Relaying a frame once and forgetting it is enough on a connected mesh and
+#: useless on a partitioned one: the node that could bridge two halves is
+#: usually the one that walks between them minutes later.  Carrying the frame
+#: and re-offering it is what turns a flood into a disruption-tolerant network,
+#: and it is the mechanism that heals a partition.
+#:
+#: The budget is deliberately small.  Every carried copy is airtime taken from
+#: a first-time transmission, so three offers over a few minutes buys most of
+#: the benefit; an unbounded carry would turn the mesh into a broadcast storm.
+CARRY_FORWARD_ATTEMPTS = 3
+CARRY_FORWARD_INTERVAL_SECONDS = 45.0
+
+#: How long a carried frame is held at most, regardless of its own ttl.
+CARRY_FORWARD_TTL_SECONDS = 1800.0
+
 #: Minimum reachability a transport must offer before it is considered at all.
 #: A transport that reaches nobody is never the answer, whatever else it scores.
 MIN_USEFUL_REACHABILITY = Reachability.LINK_LOCAL

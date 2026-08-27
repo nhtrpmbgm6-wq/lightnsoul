@@ -36,7 +36,16 @@ from .errors import (
     UnsupportedVersionError,
 )
 from .frame import Frame, Location, decode_accuracy, encode_accuracy
-from .ids import derive_message_id, derive_node_id, node_id_matches, short_id
+from .ids import (
+    MAX_TIMESTAMP,
+    MIN_TIMESTAMP,
+    clamp_timestamp,
+    derive_message_id,
+    derive_node_id,
+    node_id_matches,
+    short_id,
+    timestamp_is_plausible,
+)
 from .payloads import (
     AckPayload,
     EmergencyPayload,
@@ -64,6 +73,8 @@ __all__ = [
     "FrameTooLargeError",
     "IdentityPayload",
     "Location",
+    "MAX_TIMESTAMP",
+    "MIN_TIMESTAMP",
     "MAX_FRAME_SIZE",
     "MAX_PAYLOAD_SIZE",
     "MESHCORE_DATA_TYPE_REMP",
@@ -84,10 +95,12 @@ __all__ = [
     "TERMINAL_STATUSES",
     "UnsupportedVersionError",
     "__version__",
+    "clamp_timestamp",
     "decode_accuracy",
     "derive_message_id",
     "derive_node_id",
     "encode_accuracy",
     "node_id_matches",
     "short_id",
+    "timestamp_is_plausible",
 ]

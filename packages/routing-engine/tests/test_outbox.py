@@ -282,3 +282,64 @@ def test_jitter_only_ever_shortens_the_wait() -> None:
     """Jitter must never push an emergency retry later than policy allows."""
     policy = DEFAULT_POLICIES[Priority.P1]
     assert backoff_delay(policy, 3, 0.3) < backoff_delay(policy, 3, 0.0)
+
+
+async def test_a_carried_frame_is_re_offered_a_few_times_then_retires(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    """Carry-forward: relaying once and forgetting cannot heal a partition."""
+    from routing_engine.policy import CARRY_FORWARD_ATTEMPTS
+
+    outbox, clock, registry = await build_outbox(medium)
+    try:
+        stranger = DeviceIdentity.generate()
+        entry = outbox.enqueue_relay(frame_for(stranger, priority=Priority.P1))
+        assert entry is not None and entry.carry
+
+        for _ in range(CARRY_FORWARD_ATTEMPTS):
+            assert not entry.terminal
+            await outbox.attempt(entry)
+            clock.advance(entry.next_attempt_at - clock.now + 1)
+        assert entry.status is MessageStatus.FORWARDED
+        assert entry.terminal
+        assert entry.attempts == CARRY_FORWARD_ATTEMPTS
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]
+
+
+async def test_a_carried_frame_is_not_held_waiting_for_an_ack(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    """The ACK belongs to the originator; a carrier must not wait for it."""
+    outbox, _, registry = await build_outbox(medium)
+    try:
+        stranger = DeviceIdentity.generate()
+        entry = outbox.enqueue_relay(frame_for(stranger, request_ack=True))
+        assert entry is not None
+        await outbox.attempt(entry)
+        assert entry.status is MessageStatus.FORWARDED
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]
+
+
+async def test_a_dead_frame_is_never_carried(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    outbox, _, registry = await build_outbox(medium)
+    try:
+        assert outbox.enqueue_relay(frame_for(DeviceIdentity.generate(), ttl=0)) is None
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]
+
+
+async def test_carrying_the_same_frame_twice_is_idempotent(
+    medium: VirtualMedium, identity: DeviceIdentity
+) -> None:
+    outbox, _, registry = await build_outbox(medium)
+    try:
+        frame = frame_for(DeviceIdentity.generate())
+        first = outbox.enqueue_relay(frame)
+        assert outbox.enqueue_relay(frame) is first
+        assert outbox.depth() == 1
+    finally:
+        await registry.stop()  # type: ignore[attr-defined]

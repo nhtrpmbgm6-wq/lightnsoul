@@ -52,6 +52,41 @@ def derive_message_id(source_id: bytes, sequence: int, timestamp: int) -> bytes:
     return hashlib.sha256(material).digest()[:MESSAGE_ID_SIZE]
 
 
+#: The window a REMP timestamp can represent: the epoch plus a uint32 of
+#: seconds, i.e. 2020-01-01 to roughly 2156.
+MIN_TIMESTAMP = REMP_EPOCH
+MAX_TIMESTAMP = REMP_EPOCH + 0xFFFFFFFF
+
+
+def clamp_timestamp(value: int) -> int:
+    """Force ``value`` into the range the wire format can represent.
+
+    A handset whose real-time clock is dead reports 1970, or 2106, or whatever
+    its uninitialised register holds.  The codec cannot encode that, and
+    refusing to encode it means the device cannot call for help at all - which
+    is the one outcome this platform exists to prevent.  So the timestamp is
+    clamped and the message goes out.
+
+    This is safe precisely because nothing load-bearing depends on a sender's
+    clock:
+
+    * deduplication keys on ``message_id``, not time;
+    * replay protection uses the per-source ``sequence`` counter, not time;
+    * message expiry is measured by each node against *its own* clock, from
+      the moment it first saw the frame.
+
+    A receiver that cares can spot a clamped timestamp - it will sit exactly on
+    a boundary, or wildly disagree with its own clock - and present the message
+    with its arrival time instead of its claimed one.
+    """
+    return max(MIN_TIMESTAMP, min(MAX_TIMESTAMP, value))
+
+
+def timestamp_is_plausible(value: int, now: int, tolerance_seconds: int = 86400) -> bool:
+    """Whether a claimed timestamp is close enough to ours to display as-is."""
+    return abs(value - now) <= tolerance_seconds
+
+
 def short_id(value: bytes) -> str:
     """Human-facing short form used in logs and on the dashboard."""
     return value.hex().upper()

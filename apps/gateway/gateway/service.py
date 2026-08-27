@@ -42,6 +42,7 @@ from remp import (
     PresencePayload,
     Priority,
     StatusPayload,
+    clamp_timestamp,
     derive_message_id,
     short_id,
 )
@@ -118,6 +119,10 @@ class GatewayService:
             # dashboard shows that distinction on every row.
             unknown_sender_policy=UnknownSenderPolicy.ACCEPT_UNVERIFIED,
             relay_enabled=config.relay_enabled,
+            # Carry what we relay: a noodsteunpunt is exactly the node that
+            # bridges two halves of a partitioned network, and it can only do
+            # that if it still holds the message when the other half reappears.
+            relay_sink=self.outbox.enqueue_relay,
         )
         self.pipeline.on_message(self._on_message)
 
@@ -294,7 +299,8 @@ class GatewayService:
     # ---- outbound -----------------------------------------------------------
 
     def _next_frame_header(self) -> tuple[int, int, bytes]:
-        now = int(time.time())
+        # Clamped so that a gateway whose RTC battery has died still transmits.
+        now = clamp_timestamp(int(time.time()))
         sequence = self.sequence.next()
         return now, sequence, derive_message_id(self.identity.node_id, sequence, now)
 

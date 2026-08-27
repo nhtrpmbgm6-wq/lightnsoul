@@ -25,7 +25,12 @@ from remp import Frame, MessageStatus, Priority
 from transport_core import TransportKind
 
 from .engine import RoutePlan, RoutingEngine
-from .policy import backoff_delay
+from .policy import (
+    CARRY_FORWARD_ATTEMPTS,
+    CARRY_FORWARD_INTERVAL_SECONDS,
+    CARRY_FORWARD_TTL_SECONDS,
+    backoff_delay,
+)
 
 logger = logging.getLogger("remp.outbox")
 
@@ -49,6 +54,13 @@ class OutboxEntry:
     transports_tried: tuple[TransportKind, ...] = ()
     delivered_via: tuple[TransportKind, ...] = ()
     acknowledged_at: float | None = None
+    carry: bool = False
+    """True when this node is only *carrying* the frame for someone else.
+
+    A carried entry is re-offered a few times so that a node which later meets
+    a peer it could not reach before still passes the message on.  It is never
+    waiting for an ACK - the acknowledgement belongs to the originator - so it
+    retires once its small offer budget is spent."""
 
     @property
     def message_id(self) -> bytes:
@@ -62,6 +74,10 @@ class OutboxEntry:
     def terminal(self) -> bool:
         from remp import TERMINAL_STATUSES
 
+        if self.carry and self.status is MessageStatus.FORWARDED:
+            # A carried frame is done once it has been offered; there is nothing
+            # further to wait for, because the ACK goes to the originator.
+            return self.attempts >= CARRY_FORWARD_ATTEMPTS
         return self.status in TERMINAL_STATUSES
 
     def sort_key(self) -> tuple[int, float]:
@@ -163,6 +179,30 @@ class Outbox:
         )
         return entry
 
+    def enqueue_relay(self, frame: Frame) -> OutboxEntry | None:
+        """Carry a frame that is being relayed on someone else's behalf.
+
+        Returns ``None`` when the frame may not be relayed at all, so a caller
+        cannot accidentally hold something whose ttl has run out.
+        """
+        if not frame.relay_allowed:
+            return None
+        existing = self._store.get(frame.message_id)
+        if existing is not None:
+            return existing
+        now = self._now()
+        policy = self._engine.policy(frame.priority)
+        entry = OutboxEntry(
+            frame=frame,
+            status=MessageStatus.QUEUED,
+            carry=True,
+            created_at=now,
+            next_attempt_at=now,
+            expires_at=now + min(policy.ttl_seconds, CARRY_FORWARD_TTL_SECONDS),
+        )
+        self._store.put(entry)
+        return entry
+
     # ---- scheduling ---------------------------------------------------------
 
     def due(self, now: float | None = None) -> list[OutboxEntry]:
@@ -208,6 +248,17 @@ class Outbox:
         entry.transports_tried = tuple(dict.fromkeys(entry.transports_tried + plan.chosen))
 
         policy = self._engine.policy(entry.priority)
+        if entry.carry:
+            # Carried frames follow their own, much smaller budget and never
+            # wait for an acknowledgement.
+            entry.status = MessageStatus.FORWARDED if succeeded else MessageStatus.QUEUED
+            entry.delivered_via = tuple(dict.fromkeys(entry.delivered_via + tuple(succeeded)))
+            entry.next_attempt_at = now + CARRY_FORWARD_INTERVAL_SECONDS
+            if entry.attempts >= CARRY_FORWARD_ATTEMPTS:
+                entry.status = MessageStatus.FORWARDED
+            self._store.put(entry)
+            return bool(succeeded)
+
         if succeeded:
             entry.status = MessageStatus.SENT
             entry.delivered_via = tuple(dict.fromkeys(entry.delivered_via + tuple(succeeded)))

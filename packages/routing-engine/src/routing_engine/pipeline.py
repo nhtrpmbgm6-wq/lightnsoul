@@ -247,6 +247,7 @@ class ReceivePipeline:
         unknown_sender_policy: UnknownSenderPolicy = UnknownSenderPolicy.ACCEPT_UNVERIFIED,
         group_keys: list[GroupKey] | None = None,
         relay_enabled: bool = True,
+        relay_sink: Callable[[Frame], object] | None = None,
         clock: Callable[[], float] = time.time,
     ) -> None:
         self.identity = identity
@@ -259,6 +260,13 @@ class ReceivePipeline:
         self.unknown_sender_policy = unknown_sender_policy
         self.group_keys = [] if group_keys is None else group_keys
         self.relay_enabled = relay_enabled
+        self.relay_sink = relay_sink
+        """Optional hook that stores a relayed frame for opportunistic re-offer.
+
+        Wire this to :meth:`~routing_engine.outbox.Outbox.enqueue_relay` on a
+        node that should carry traffic across a partition.  Without it, a relay
+        transmits once and forgets, which is fine on a connected mesh and
+        useless on a broken one."""
         self._clock = clock
         self._dedup = DeduplicationCache()
         self._replay = ReplayGuard()
@@ -394,11 +402,21 @@ class ReceivePipeline:
         if frame.source_id == self.identity.node_id:
             return False  # never relay our own frame back into the mesh
         hopped = frame.with_hop()
+
+        # Hand it to the carry store first, so that a transmission failing right
+        # now does not lose the frame: the node will offer it again when the
+        # network around it changes.
+        if self.relay_sink is not None:
+            try:
+                self.relay_sink(hopped)
+            except Exception:
+                logger.exception("relay sink raised for %s", frame.message_id.hex())
+
         _, succeeded = await self.engine.dispatch(hopped)
         if succeeded:
             self.counters["relayed"] += 1
             return True
-        return False
+        return self.relay_sink is not None
 
     # ---- convenience --------------------------------------------------------
 
