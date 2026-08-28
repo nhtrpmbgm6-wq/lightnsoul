@@ -152,7 +152,7 @@ class MeshCoreBLETransport(TransportProvider):
             from hashlib import sha256
 
             self.channel_secret = sha256(f"#{self.channel_name}".encode()).digest()[:16]
-        slot = self.client.find_free_channel()
+        slot = await self.client.find_free_channel()
         if slot is None:
             return None
         if not await self.client.set_channel(slot, self.channel_name, self.channel_secret):

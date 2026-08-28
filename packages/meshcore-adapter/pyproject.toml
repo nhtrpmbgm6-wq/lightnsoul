@@ -10,4 +10,9 @@ requires-python = ">=3.11"
 dependencies = ["remp-protocol", "remp-transport-core"]
 
 [project.optional-dependencies]
+# Hardware links are optional: the gateway and simulator need neither, and
+# importing them eagerly would make the platform unusable on a host without a
+# Bluetooth stack or serial port.
 ble = ["bleak>=0.22"]
+serial = ["pyserial-asyncio>=0.6"]
+hardware = ["bleak>=0.22", "pyserial-asyncio>=0.6"]

@@ -154,9 +154,16 @@ class SerialCompanionLink(CompanionLink):
                 "serial support requires 'pyserial-asyncio'; install it or use a "
                 "BLE or TCP link instead"
             ) from exc
-        self._reader, self._writer = await serial_asyncio.open_serial_connection(
-            url=self.device, baudrate=self.baudrate
-        )
+        try:
+            self._reader, self._writer = await serial_asyncio.open_serial_connection(
+                url=self.device, baudrate=self.baudrate
+            )
+        except Exception as exc:
+            # pyserial raises SerialException for a missing device, a busy port
+            # or a permission problem - all of which are ordinary operational
+            # states on a bench, not programming errors. Reported, not raised:
+            # plugging into the wrong /dev/ttyACM* must not take a gateway down.
+            raise CompanionLinkError(f"cannot open {self.device}: {exc}") from exc
         self._open = True
         self._task = asyncio.create_task(self._read_loop(), name="meshcore-serial-read")
 
@@ -283,6 +290,7 @@ class SimulatedCompanionLink(CompanionLink):
         battery_mv: int = 4050,
         model: str = "Simulated MeshCore",
         deliver_immediately: bool = True,
+        max_channels: int = 8,
     ) -> None:
         super().__init__()
         self.name = name
@@ -290,6 +298,8 @@ class SimulatedCompanionLink(CompanionLink):
         self.battery_mv = battery_mv
         self.model = model
         self.deliver_immediately = deliver_immediately
+        self.max_channels = max_channels
+        """Real builds vary: a SenseCAP T1000-E companion reports 40."""
         self.channels: dict[int, mc.ChannelInfo] = {
             0: mc.ChannelInfo(index=0, name="public", secret=bytes(16))
         }
@@ -362,7 +372,7 @@ class SimulatedCompanionLink(CompanionLink):
 
     def _device_info(self) -> bytes:
         return (
-            bytes([mc.Response.DEVICE_INFO, self.firmware_version, 50, 8])
+            bytes([mc.Response.DEVICE_INFO, self.firmware_version, 50, self.max_channels])
             + struct.pack("<I", 123456)
             + b"sim-build".ljust(12, b"\x00")
             + self.model.encode("utf-8").ljust(40, b"\x00")

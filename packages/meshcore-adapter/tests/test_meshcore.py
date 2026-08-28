@@ -67,10 +67,18 @@ def test_set_channel_rejects_a_thirty_two_byte_secret() -> None:
         mc.build_set_channel(1, "REMP", b"\x11" * 32)
 
 
-def test_channel_index_is_validated() -> None:
-    for builder in (mc.build_get_channel,):
-        with pytest.raises(mc.MeshCoreProtocolError, match="0-7"):
-            builder(9)
+def test_channel_index_is_validated_against_the_wire_format_not_a_guess() -> None:
+    """A channel index is a uint8; the device reports its own real maximum.
+
+    Hard-coding "0-7" from the document would refuse 32 usable slots on a
+    SenseCAP T1000-E, whose companion build reports 40 channels.
+    """
+    mc.build_get_channel(9)  # legal on a radio with more than 8 slots
+    mc.build_get_channel(39)  # a T1000-E has 40
+    with pytest.raises(mc.MeshCoreProtocolError, match="fit a byte"):
+        mc.build_get_channel(256)
+    with pytest.raises(mc.MeshCoreProtocolError, match="fit a byte"):
+        mc.build_get_channel(-1)
 
 
 def test_reserved_data_type_is_rejected() -> None:
@@ -254,7 +262,7 @@ async def test_client_creates_a_channel_in_a_free_slot() -> None:
     client = CompanionClient(link)
     try:
         await client.connect()
-        slot = client.find_free_channel()
+        slot = await client.find_free_channel()
         assert slot == 1  # slot 0 is reserved for the public channel
         assert await client.set_channel(slot, "REMP", b"\x22" * 16)
         assert client.find_channel("REMP") == 1
@@ -459,3 +467,31 @@ def test_a_genuinely_unknown_code_is_still_reported() -> None:
         mc.parse_response(bytes([0x7E]))
     with pytest.raises(mc.MeshCoreProtocolError, match="unknown response code"):
         mc.parse_response(bytes([0x91]))
+
+
+async def test_a_radio_with_more_than_eight_channels_offers_the_extra_slots() -> None:
+    """The T1000-E case: eight slots full, thirty-two free, and we must find one.
+
+    Before the firmware cross-check this returned None and the transport
+    reported DEGRADED - on a radio with 32 empty slots, because the adapter
+    trusted the document's "0-7" instead of the capacity the device reports.
+    """
+    link = SimulatedCompanionLink("t1000e", max_channels=40)
+    for index in range(8):
+        link.channels[index] = mc.ChannelInfo(index, f"busy{index}", b"\x01" * 16)
+    client = CompanionClient(link)
+    try:
+        await client.connect()
+        assert client.channel_capacity == 40
+        assert await client.find_free_channel() == 8
+    finally:
+        await client.disconnect()
+
+
+async def test_capacity_falls_back_to_the_documented_minimum() -> None:
+    client = CompanionClient(SimulatedCompanionLink("plain"))
+    try:
+        await client.connect()
+        assert client.channel_capacity == 8
+    finally:
+        await client.disconnect()

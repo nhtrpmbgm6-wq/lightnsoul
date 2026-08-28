@@ -259,9 +259,28 @@ def build_send_channel_data(
     return head + struct.pack("<H", data_type) + payload
 
 
+#: The protocol document describes channel indices as "0-7". That is the
+#: documented minimum, not the limit: the channel index is a uint8 on the wire,
+#: and firmware builds set their own ``MAX_GROUP_CHANNELS`` - a SenseCAP T1000-E
+#: companion build reports **40**. The device tells you its real maximum in byte
+#: 3 of DEVICE_INFO, so the codec validates only what the wire format can carry
+#: and :class:`~meshcore_adapter.companion.CompanionClient` enforces the number
+#: the device actually reported.
+#:
+#: Hard-coding 8 here would have made this adapter refuse 32 usable slots on a
+#: T1000-E, and fail outright on a radio whose first eight slots were already
+#: configured by its owner's app.
+MAX_CHANNEL_INDEX = 255
+
+#: What the specification guarantees on any conforming device.
+DOCUMENTED_MIN_CHANNELS = 8
+
+
 def _check_channel(index: int) -> None:
-    if not 0 <= index <= 7:
-        raise MeshCoreProtocolError(f"channel index must be 0-7, got {index}")
+    if not 0 <= index <= MAX_CHANNEL_INDEX:
+        raise MeshCoreProtocolError(
+            f"channel index must fit a byte (0-{MAX_CHANNEL_INDEX}), got {index}"
+        )
 
 
 # -------------------------------------------------------------- responses ---

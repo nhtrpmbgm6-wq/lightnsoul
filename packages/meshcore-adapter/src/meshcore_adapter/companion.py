@@ -226,14 +226,37 @@ class CompanionClient:
                 return index
         return None
 
-    def find_free_channel(self) -> int | None:
+    @property
+    def channel_capacity(self) -> int:
+        """How many channel slots this radio actually has.
+
+        From byte 3 of DEVICE_INFO, falling back to the eight the specification
+        guarantees. Real builds vary widely - a SenseCAP T1000-E companion
+        reports 40 - and assuming eight would hide the rest.
+        """
+        if self.device_info is not None and self.device_info.max_channels:
+            return self.device_info.max_channels
+        return mc.DOCUMENTED_MIN_CHANNELS
+
+    async def find_free_channel(self) -> int | None:
         """First slot with an empty name and an all-zero secret, excluding 0.
 
         Slot 0 is reserved for the public channel by convention, so it is never
-        offered as free.
+        offered as free. Slots beyond those already cached are fetched lazily:
+        a radio with 40 slots should not cost 40 round trips at start-up just in
+        case, but it must not be treated as having 8 either when its owner has
+        already filled the first eight from their phone.
         """
-        for index in range(1, 8):
+        for index in range(1, self.channel_capacity):
             info = self.channels.get(index)
+            if info is None:
+                with contextlib.suppress(TimeoutError, mc.MeshCoreProtocolError):
+                    fetched = await self._command(
+                        mc.build_get_channel(index), {mc.Response.CHANNEL_INFO}
+                    )
+                    if isinstance(fetched, mc.ChannelInfo):
+                        self.channels[index] = fetched
+                        info = fetched
             if info is None or (not info.name and info.secret == bytes(16)):
                 return index
         return None
