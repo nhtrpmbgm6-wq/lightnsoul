@@ -170,11 +170,111 @@ exist on iOS.
 | No transport abstraction | Adding LoRa or DARES means re-architecting; here it is one `TransportProvider` |
 | No tests, no CI | Only the generated `test/widget_test.dart`; no workflows |
 
+#### What the shipped build adds — APK examined 2026-08-28
+
+A release build was supplied for inspection
+(`app-arm64-v8a-release.apk`, 30.8 MB,
+sha256 `28fd3c83abded50aabcbf0e6e0fcbb6cc6c9eaa2f3e7803c3e5f1c85db8be5a9`).
+It is the same project — `com.harshpal.airlink`, version 1.0.0, a Flutter AOT
+build bundling Google Play Services Nearby 19.2.0. Three things are only
+visible from a build:
+
+**It is signed with the Android debug key.**
+
+```
+subject   = CN = Android Debug, O = Android, C = US
+notBefore = Dec  2 15:48:02 2025 GMT
+```
+
+Despite `release` in the filename, this is `flutter build apk --release` with no
+signing config, falling back to the debug keystore. The Play Store rejects such
+builds; more importantly the debug keystore is a well-known shared key, so the
+APK carries no meaningful authenticity — anyone can sign a modified build that
+installs over it as an update.
+
+**Only `arm64-v8a`.** One ABI directory in the archive. It will not install on
+armeabi-v7a devices — the older, cheaper Android phones, which for an emergency
+application is the wrong part of the market to exclude.
+
+**The plaintext key storage is confirmed in the compiled binary**, not merely
+inferred from `pubspec.yaml`. Scanning `lib/arm64-v8a/libapp.so`:
+
+| symbol | hits |
+|---|---|
+| `libsignal` | 45 |
+| `signal_prekeys`, `signal_identities` | 2, 2 |
+| `sqlcipher` / `SQLCipher` / `PRAGMA key` | **0** |
+| `flutter_secure_storage` | **0** |
+| `EncryptedSharedPreferences` | **0** |
+
+The bundled native library is `libsqlite3.so` — plain SQLite. The Signal private
+key material really does ship in an unencrypted database with no platform
+keystore.
+
+The mesh logic is genuinely present in the shipped binary too — `Dijkstra`,
+`reputation`, `relayBuffer`, `hopCount` and `P2P_CLUSTER` all appear. The
+34 requested permissions include `INTERNET`, `ACCESS_BACKGROUND_LOCATION`,
+`SYSTEM_ALERT_WINDOW` and `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+
 #### Conclusion
 
 Not an alternative to this platform: it does not solve the problem this one
 solves, and it does not run on iOS. But its transport choice is a real option
 for one layer of ours, and that is recorded as D-013.
+
+### 1.7 Cross-checked against the firmware source — 2026-08-28
+
+The MeshCore adapter was originally written from `docs/companion_protocol.md`.
+The repository has since been added as a working source and the adapter
+verified against the firmware itself.
+
+#### The document's own "Last Updated" line is not maintained
+
+`companion_protocol.md` states:
+
+> **Last Updated**: 2026-03-08
+
+The file was in fact last changed on **2026-07-27** ("Clarify hashtag privacy
+and group sender identity"), with further changes in June, May and April. The
+document also warns of itself that it is "still in development. Some
+information may be inaccurate."
+
+We happened to fetch the current version, so nothing was missed. But anyone
+relying on that header would have believed they had a current document while
+being four months behind, and would not have known. **Treat the firmware as the
+authority and the document as a derivative.**
+
+#### What the cross-check found
+
+`tools/verify_meshcore_constants.py` parses the `#define` constants out of
+`examples/companion_radio/MyMesh.cpp` and compares them with our enums:
+
+```
+python tools/verify_meshcore_constants.py /path/to/meshcore-checkout
+```
+
+**All 43 mapped constants agree with the firmware** — eight commands, six error
+codes, and every response and push code. Including the ones this platform
+depends on most: `CMD_SEND_CHANNEL_DATA 62` (0x3E),
+`RESP_CODE_CHANNEL_DATA_RECV 27` (0x1B) and
+`MAX_CHANNEL_DATA_LENGTH (MAX_FRAME_SIZE - 9)`.
+
+It also found a real defect. The firmware defines **fourteen** `PUSH_CODE_*`
+values; our decoder recognised **four**. The other ten — path updates, new
+adverts, telemetry, trace data, login results, contact deletions — would have
+arrived on real hardware, raised, and been counted as *unparsable frames*,
+making a perfectly healthy radio look as though it were corrupting data. All
+fourteen are now recognised, with a test asserting that every code in
+0x80–0x90 parses and that a genuinely unknown code is still reported.
+
+#### What this does and does not buy
+
+It moves the adapter from *validated against the document* to *validated against
+the implementation*, which partly closes open question 2 below without hardware.
+
+It does **not** replace a hardware test. Reading firmware tells you what the
+code intends; it does not tell you what a Heltec or RAK board does with a real
+radio, a real duty cycle and real interference. Phase 5 stands.
 
 ---
 
@@ -382,10 +482,11 @@ is for. No layer above it changes.
 
 1. **Does the AirLink situation still hold?** Re-check `meshcore.co.uk` and
    `docs.meshcore.io` directly, which the build environment could not reach.
-2. **Real MeshCore hardware.** The companion protocol implementation is written
-   from the specification and exercised against a simulator built from the same
-   specification. That validates the codec against the *document*, not against
-   the firmware. Nothing replaces a Heltec or RAK board.
+2. **Real MeshCore hardware.** *Partly addressed* — the adapter is now
+   cross-checked against the firmware source as well as the document (§1.7), so
+   the constants are known to be right. What remains is behaviour: nothing
+   replaces a Heltec or RAK board with a real radio, a real duty cycle and real
+   interference.
 3. **Actual LoRa airtime.** The simulator models a duty-cycle budget of 12
    datagrams per minute per node. The real figure depends on spreading factor,
    bandwidth and regional regulation, and it is the parameter the delivery ratio

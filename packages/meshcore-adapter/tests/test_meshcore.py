@@ -437,3 +437,25 @@ async def test_transport_degrades_when_no_channel_slot_is_free() -> None:
     transport = MeshCoreBLETransport(link)
     assert not await transport.connect()
     assert transport.get_status() is TransportStatus.DEGRADED
+
+
+def test_every_firmware_push_code_parses_rather_than_erroring() -> None:
+    """A push we do not act on must not be counted as a corrupt frame.
+
+    The firmware defines fourteen PUSH_CODE_* values; this adapter acts on four.
+    Before the firmware cross-check the other ten raised, landed in the
+    unparsable-frame counter, and would have made a perfectly healthy radio look
+    like it was corrupting data. See tools/verify_meshcore_constants.py.
+    """
+    for code in range(0x80, 0x91):
+        parsed = mc.parse_response(bytes([code, 0x00, 0x01]))
+        assert isinstance(parsed, mc.RawResponse)
+        assert parsed.code == code
+
+
+def test_a_genuinely_unknown_code_is_still_reported() -> None:
+    """Tolerating known pushes must not turn into tolerating anything."""
+    with pytest.raises(mc.MeshCoreProtocolError, match="unknown response code"):
+        mc.parse_response(bytes([0x7E]))
+    with pytest.raises(mc.MeshCoreProtocolError, match="unknown response code"):
+        mc.parse_response(bytes([0x91]))

@@ -5,8 +5,13 @@ Source of truth
 Everything in this module is transcribed from the official specification at
 ``meshcore-dev/MeshCore``:
 
-* ``docs/companion_protocol.md`` (retrieved 2026-08-27; document dated
-  2026-03-08, "Protocol Version: Companion Firmware v1.12.0+")
+* ``docs/companion_protocol.md`` (retrieved 2026-08-27). **Do not trust that
+  document's own "Last Updated" line** - it read 2026-03-08 while the file had
+  in fact been changed on 2026-07-27, and the document warns that "some
+  information may be inaccurate".
+* The firmware itself, ``examples/companion_radio/MyMesh.cpp``, which is the
+  authority. ``tools/verify_meshcore_constants.py`` compares every constant
+  below against it and fails on any disagreement.
 * ``docs/number_allocations.md`` for the ``data_type`` registry.
 
 No undocumented command codes, characteristics or behaviours are used.  Where
@@ -95,10 +100,31 @@ class Response(enum.IntEnum):
     CHANNEL_MSG_RECV_V3 = 0x11
     CHANNEL_INFO = 0x12
     CHANNEL_DATA_RECV = 0x1B
+
+    # Push codes.  Every value the firmware can push is listed, including the
+    # ones this adapter does not act on, because an unrecognised code is
+    # otherwise counted as an unparsable frame - which on a healthy radio makes
+    # the link look like it is corrupting data.  The names follow the firmware's
+    # own ``PUSH_CODE_*`` defines in examples/companion_radio/MyMesh.cpp, cross
+    # checked by tools/verify_meshcore_constants.py.
     ADVERTISEMENT = 0x80
+    PATH_UPDATED = 0x81
     ACK = 0x82
+    """The firmware calls this PUSH_CODE_SEND_CONFIRMED."""
     MESSAGES_WAITING = 0x83
+    RAW_DATA = 0x84
+    LOGIN_SUCCESS = 0x85
+    LOGIN_FAIL = 0x86
+    STATUS_RESPONSE = 0x87
     LOG_DATA = 0x88
+    TRACE_DATA = 0x89
+    NEW_ADVERT = 0x8A
+    TELEMETRY_RESPONSE = 0x8B
+    BINARY_RESPONSE = 0x8C
+    PATH_DISCOVERY_RESPONSE = 0x8D
+    CONTROL_DATA = 0x8E
+    CONTACT_DELETED = 0x8F
+    CONTACTS_FULL = 0x90
 
 
 class ErrorCode(enum.IntEnum):

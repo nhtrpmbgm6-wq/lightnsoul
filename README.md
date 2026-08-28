@@ -43,7 +43,7 @@ Being precise about this is the point.
 | Component | Status |
 |---|---|
 | **REMP protocol** | Implemented twice — Python and Dart — and verified byte-identical against shared golden vectors |
-| **MeshCore Companion Protocol** | Implemented from the published specification. Every documented example is asserted by a test |
+| **MeshCore Companion Protocol** | Implemented from the published specification, then cross-checked against the firmware source — all 43 constants agree ([tool](tools/verify_meshcore_constants.py)). Every documented example is asserted by a test |
 | **Routing, store-and-forward, ACKs** | Implemented and tested, including partition healing |
 | **Cryptography** | Ed25519 identities, group keys with HKDF rotation, sliding-window replay protection |
 | **Gateway, API, dashboard** | Implemented; the dashboard makes no external requests at all, asserted by a test |

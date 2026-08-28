@@ -124,6 +124,21 @@ Every documented example in MeshCore's `companion_protocol.md` is asserted:
 | `MAX_CHANNEL_DATA_LENGTH` = 163 | `test_transport_declares_the_meshcore_datagram_mtu` |
 | Service and characteristic UUIDs | `test_service_uuids_match_the_specification` |
 
+### Firmware cross-check
+
+The MeshCore adapter's constants are verified against the firmware source, not
+only against the protocol document — whose own "Last Updated" line proved to be
+four months stale (`docs/research/PHASE0-DECISIONS.md` §1.7):
+
+```bash
+git clone --depth 1 https://github.com/meshcore-dev/meshcore /tmp/meshcore
+python tools/verify_meshcore_constants.py /tmp/meshcore
+```
+
+All 43 mapped constants agree. Re-run this after any MeshCore release: it exits
+non-zero on a disagreement, which turns a firmware change that moves a code out
+from under us into a build failure rather than a field failure.
+
 ## 7. Simulation
 
 `python -m remp_simulator --scenario reference` runs the brief's scale: 100
