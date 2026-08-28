@@ -45,7 +45,22 @@ TX_CHARACTERISTIC_UUID = "6e400003-b5a3-f393-e0a9-e50e24dcca9e"
 #: commands such as SET_CHANNEL fit in one write.
 PREFERRED_MTU = 512
 
-#: MAX_CHANNEL_DATA_LENGTH from the specification: MAX_FRAME_SIZE - 9.
+#: MAX_CHANNEL_DATA_LENGTH: the largest GRP_DATA payload a companion radio will
+#: accept, defined by the firmware as ``MAX_FRAME_SIZE - 9``.
+#:
+#: The protocol document states 163 (a 172-byte frame). Firmware v1.17.1 defines
+#: ``MAX_FRAME_SIZE 176`` - "+4 for transport codes (region scoping)" - which
+#: makes the current limit 167. The document is behind the firmware here, which
+#: is the second place its staleness has shown (see the module docstring).
+#:
+#: We stay at 163 deliberately. It is the conservative value, it is what the
+#: *published* specification says, and a radio running older firmware will
+#: enforce it. Sending 167 would work on current firmware and be rejected with
+#: ERR_CODE_ILLEGAL_ARG on anything older - four payload bytes are not worth a
+#: failure mode that only appears on the oldest device in a deployment.
+#:
+#: ``tools/verify_meshcore_constants.py`` checks this against the firmware and
+#: fails if we ever exceed it.
 MAX_CHANNEL_DATA_LENGTH = 163
 
 #: Path length sentinel.  Its meaning is *inverted* between directions, which is

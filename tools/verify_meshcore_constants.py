@@ -112,6 +112,57 @@ def parse_firmware(path: Path) -> dict[str, int]:
     return constants
 
 
+#: MAX_CHANNEL_DATA_LENGTH is defined as an expression, not a literal, and the
+#: MAX_FRAME_SIZE it derives from lives in a different file. Resolving it needs
+#: its own step - which is why the first version of this script missed that the
+#: firmware had grown the frame by four bytes while the document still said 163.
+FRAME_SIZE_FILE = Path("src/helpers/BaseSerialInterface.h")
+_FRAME_SIZE = re.compile(r"^\s*#define\s+MAX_FRAME_SIZE\s+(\d+)")
+
+
+def check_datagram_limit(root: Path) -> int:
+    """Compare our datagram MTU with the one the firmware actually enforces.
+
+    Being *below* the firmware's limit is safe and is reported as such: it costs
+    payload bytes, nothing else. Being *above* it is a defect - the firmware
+    would reject every oversized datagram with ERR_CODE_ILLEGAL_ARG - and fails.
+    """
+    source = root / FRAME_SIZE_FILE
+    if not source.is_file():
+        print(f"  SKIP     {FRAME_SIZE_FILE} not found; cannot resolve MAX_FRAME_SIZE")
+        return 0
+
+    frame_size = None
+    for line in source.read_text(encoding="utf-8", errors="replace").splitlines():
+        match = _FRAME_SIZE.match(line)
+        if match:
+            frame_size = int(match.group(1))
+            break
+    if frame_size is None:
+        print(f"  SKIP     no MAX_FRAME_SIZE literal in {FRAME_SIZE_FILE}")
+        return 0
+
+    firmware_limit = frame_size - 9  # MAX_CHANNEL_DATA_LENGTH
+    ours = mc.MAX_CHANNEL_DATA_LENGTH
+    print(f"  firmware MAX_FRAME_SIZE          {frame_size}")
+    print(f"  firmware MAX_CHANNEL_DATA_LENGTH {firmware_limit}")
+    print(f"  ours                             {ours}")
+    if ours > firmware_limit:
+        print(
+            f"  UNSAFE   we would send up to {ours} bytes into a {firmware_limit}-byte "
+            "limit; the firmware rejects those with ERR_CODE_ILLEGAL_ARG"
+        )
+        return 1
+    if ours < firmware_limit:
+        print(
+            f"  ok       conservative by {firmware_limit - ours} bytes - safe, and "
+            "that much payload left unused"
+        )
+    else:
+        print("  ok       exact match")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
@@ -150,6 +201,10 @@ def main(argv: list[str]) -> int:
             else:
                 print(f"  ok       {name:<32} {theirs:#04x}  {ours.name}")
         print()
+
+    print("--- datagram size limit ---")
+    failures += check_datagram_limit(Path(argv[1]))
+    print()
 
     # A push code we do not recognise is not a failure, but it is worth knowing:
     # on real hardware it arrives unannounced and lands in the unparsable-frame
