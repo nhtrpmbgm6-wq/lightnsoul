@@ -46,6 +46,13 @@ The facts that shaped the architecture:
 
 ### 1.2 MeshOS AirLink — **NOT YET PUBLICLY IMPLEMENTABLE**
 
+> **Name collision — read this first.** "AirLink" is a name several unrelated
+> projects use. Everywhere in this repository it means **MeshOS AirLink**, the
+> phone-mesh feature of the official MeshCore companion application. It does
+> *not* mean `harshpal-coder/Airlink-App`, an unrelated MIT-licensed Flutter
+> messenger built on Google Nearby Connections, which is assessed separately in
+> §1.6. The two share nothing but a name.
+
 AirLink is a feature of MeshOS, the official MeshCore companion application. It
 lets nearby phones exchange messages over Bluetooth with no internet, cellular
 or Wi-Fi, and AirLink Bridging (announced with MeshCore v1.16) relays that local
@@ -110,6 +117,64 @@ kind of thing that appears without much announcement.
 | The MeshCore Companion Protocol document | Part of the MIT-licensed repository | Free to implement |
 | MeshOS / AirLink | Proprietary binary | Cannot be linked, reverse engineered or depended upon |
 | This platform | Apache-2.0 | Patent grant matters for public-sector adoption |
+
+### 1.6 Prior art examined — `harshpal-coder/Airlink-App`
+
+**Assessed 2026-08-28.** MIT licensed. An unrelated project that shares the
+AirLink name (see the note in §1.2).
+
+What it is: a Flutter peer-to-peer mesh messenger using **Google Nearby
+Connections** for transport and the **Signal Protocol** for end-to-end
+encryption. It is substantial work, not a toy — `messaging_service.dart` is
+2471 lines and `discovery_service.dart` 949, with a real store-and-forward
+relay buffer, a deduplication queue, hop counting, opportunistic buffering with
+a 30-minute TTL, and Dijkstra next-hop selection weighted by RSSI, battery and
+backbone status.
+
+**What could not be checked from here:** the project's site
+(`myairlink.vercel.app`) is blocked by this environment's egress proxy, and the
+repository has **no releases**, so there is no APK to inspect. The assessment
+below rests on the source, the manifest and `pubspec.yaml`.
+
+#### The finding that decides it
+
+There is **no `ios/` directory** in the repository — `ios/Podfile`,
+`ios/Runner/Info.plist` and `ios/Runner.xcodeproj/project.pbxproj` all return
+404. And `nearby_connections` is published on pub.dev as *"An **ANDROID**
+flutter plugin"* with no iOS platform badge. The project's own README lists
+"Android device(s)" under prerequisites.
+
+This is not a cross-platform app awaiting an iOS build. Its transport does not
+exist on iOS.
+
+#### Where it is better than this platform
+
+| | |
+|---|---|
+| Transport | Nearby Connections negotiates BLE, Wi-Fi Direct and hotspot by itself and carries voice and files. Our `LocalBluetoothTransport` is hand-written GATT with a native module per platform to maintain |
+| Path selection | Dijkstra over the node graph with a weighted cost model. We flood, and score at *transport* level rather than over a path |
+| Reputation | Peer scoring against spam and unreliable nodes. We have none — a genuine gap against threat T-05, where our answers are only structural |
+| Feature depth | Voice calls, images, files, QR linking, a network map |
+
+#### Where it does not serve this brief
+
+| | Evidence |
+|---|---|
+| Android only | No `ios/`; `nearby_connections` has no iOS support |
+| Needs Google Play Services | Nearby Connections runs on it. A resilience platform resting on an unauditable Google runtime, absent on de-Googled devices |
+| No long-range backhaul | Nothing for LoRa, MeshCore, a gateway or a support post. It is a peer messenger; the chain burger → steunpunt → crisisorganisatie is absent, and that is most of this brief |
+| No priority model | Its README describes SOS flooding — one bit, not P1–P4 with per-class energy, retry and TTL budgets |
+| No incident model, RBAC, audit log, dashboard or export | Not present |
+| Private keys in a plaintext database | `signal_prekeys`, `signal_signed_prekeys`, `signal_sessions` and `signal_identities` live in plain `sqflite`. No SQLCipher, and `flutter_secure_storage` is absent from `pubspec.yaml` — so no Keychain and no Android Keystore |
+| Requests `INTERNET`, `ACCESS_BACKGROUND_LOCATION`, `SYSTEM_ALERT_WINDOW` | Our Android manifest deliberately requests no internet access at all |
+| No transport abstraction | Adding LoRa or DARES means re-architecting; here it is one `TransportProvider` |
+| No tests, no CI | Only the generated `test/widget_test.dart`; no workflows |
+
+#### Conclusion
+
+Not an alternative to this platform: it does not solve the problem this one
+solves, and it does not run on iOS. But its transport choice is a real option
+for one layer of ours, and that is recorded as D-013.
 
 ---
 
@@ -226,7 +291,8 @@ under KMP too.
 
 **What this decision costs, stated plainly:** peripheral-mode BLE is not in the
 shared codebase. `RempPeripheral.swift` and `RempPeripheral.kt` are per-platform
-and must be maintained as such.
+and must be maintained as such. See D-013 for the alternative that would remove
+that cost on Android, and why it is not taken yet.
 
 ### D-009 — AirLink is abstracted behind a five-method backend and mocked
 
@@ -277,6 +343,39 @@ the node that could bridge two halves is usually the one that walks between them
 minutes later. The budget is deliberately small — every carried copy is airtime
 taken from a first-time transmission.
 
+### D-013 — Keep our own BLE link for now; Nearby Connections is the documented fallback
+
+**Decision.** The phone-to-phone bearer stays `LocalBluetoothTransport`, our own
+GATT service with native peripheral modules. Google Nearby Connections
+(§1.6) is recorded as a viable replacement **for the Android side only**, gated
+on a measurement rather than adopted now.
+
+**Why not adopt it.** It is Android-only and needs Google Play Services. On its
+own it cannot be the bearer for a platform the brief requires on both
+platforms, and a resilience system resting on an unauditable Google runtime is
+a dependency worth refusing while an alternative exists.
+
+**Why record it rather than dismiss it.** For Android↔Android it is plainly
+better than what we wrote: higher bandwidth, automatic BLE/Wi-Fi Direct/hotspot
+negotiation, and somebody else maintaining it.
+
+**The trade-off, stated because it is counter-intuitive.** Adopting Nearby
+Connections would make Android↔Android much stronger and would do **nothing**
+for iOS. It therefore *widens* the platform asymmetry documented in §1.3 rather
+than closing it, buying a faster network that is even more lopsided.
+
+**What decides it.** Step 2 of the phase 5 field test plan — the four-handset
+discovery matrix (`docs/testing/TESTPLAN.md` §9). If iOS-background to Android
+discovery fails there as the platform constraints predict, then
+"Android-primary over Nearby Connections, with iOS as a foreground-only client
+to a companion radio" becomes a defensible course, and this decision should be
+revisited with that measurement attached. Until the measurement exists, changing
+bearer would be trading a known limitation for an unmeasured one.
+
+**Where it would plug in.** Behind the existing `TransportProvider` contract, as
+an Android-only provider alongside the others — which is what that abstraction
+is for. No layer above it changes.
+
 ---
 
 ## 3. Open questions for phase 5
@@ -295,3 +394,6 @@ taken from a first-time transmission.
    relays after hours in a pocket is an empirical question, and the answer
    varies by iOS version.
 5. **A registered `data_type`.** See D-003.
+6. **Whether to move the Android bearer to Nearby Connections.** See D-013. The
+   four-handset discovery matrix decides it, and the answer changes the
+   deployment model rather than just an implementation detail.

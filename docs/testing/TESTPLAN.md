@@ -313,6 +313,12 @@ Record time-to-discovery, not just yes/no: a link that takes four minutes to
 form is a different thing operationally from one that takes four seconds, and
 both count as "works" in a naive test.
 
+This matrix also settles an open architecture decision, not just a coverage
+question: **D-013** in `docs/research/PHASE0-DECISIONS.md` records Google Nearby
+Connections as a documented Android-only replacement for our own Bluetooth
+bearer, deliberately not adopted until this measurement exists. Attach the
+result to that decision.
+
 **The expected result, from the platform constraints in
 `docs/research/PHASE0-DECISIONS.md` §1.3, is that the iOS-background /
 Android row fails.** If it does, the coverage model is "around a post with a
