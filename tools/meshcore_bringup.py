@@ -29,12 +29,15 @@ Options:
     --duty-cycle N      transmit N datagrams as fast as the radio accepts them
                         and report the achieved rate. This is the measurement
                         the whole simulation rests on (phase 5, step 11).
+    --verbose           also show the adapter's own log output, for when this
+                        tool's summary is not enough to see what went wrong.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import logging
 import sys
 import time
 from pathlib import Path
@@ -287,7 +290,21 @@ def main(argv: list[str] | None = None) -> int:
         metavar="N",
         help="transmit N datagrams and report the achieved rate",
     )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="show the adapter's own log output as well",
+    )
     args = parser.parse_args(argv)
+
+    # The adapter logs its failures, and this tool reports the same failures in
+    # a form a person can act on. Without this the connect error is printed
+    # twice, which reads like two separate faults. --verbose is for when you
+    # want the library's view instead.
+    logging.basicConfig(
+        format=f"  {DIM}log{OFF}   %(name)s: %(message)s",
+        level=logging.DEBUG if args.verbose else logging.ERROR,
+    )
     try:
         return asyncio.run(run(args))
     except KeyboardInterrupt:

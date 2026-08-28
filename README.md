@@ -91,6 +91,7 @@ docs/                Architecture, protocol, security, operations, testing
 | [Test plan](docs/testing/TESTPLAN.md) | Coverage, property tests, simulation results, what is untested |
 | [Demonstration](docs/testing/DEMO.md) | The eleven-step scenario |
 | [Installation](docs/operations/INSTALL.md) | Gateway, mobile app, offline maps, development |
+| [Radio bring-up](docs/operations/BRINGUP.md) | The first hour with a real MeshCore radio, stage by stage |
 | [Deployment](docs/operations/DEPLOYMENT.md) | Preparation that cannot be done during an incident |
 
 ---
