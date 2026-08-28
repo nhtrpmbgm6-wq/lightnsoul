@@ -153,6 +153,51 @@ duplicates, node movement):
 | Average hop count | 3.3 |
 | Retries | ~1000 over ~1370 attempts |
 
+### What these figures assume — read this before quoting them
+
+**The reference run assumes the phone-to-phone mesh works between every
+handset.** The simulator's AirLink bearer lets any handset hear any other within
+80 m, regardless of platform. That is what MeshOS AirLink does, and it is what
+the brief describes. It is *not* what this platform can currently deliver on
+every platform combination.
+
+The limitation is structural and belongs to the operating systems, not to this
+code (see `docs/research/PHASE0-DECISIONS.md` §1.3). A backgrounded iOS app
+moves its service UUIDs into the advertisement overflow area, where only another
+iOS device explicitly scanning for that UUID can see them:
+
+| Link | Background | Foreground |
+|---|:---:|:---:|
+| Android ↔ Android | works | works |
+| iOS ↔ iOS | works | works |
+| **iOS ↔ Android** | **does not work** | works |
+| Handset → MeshCore companion radio | works | works |
+
+The last row is the one that saves the design: a handset talking to a companion
+radio is the BLE *central* role, which behaves normally on both platforms. It is
+the handset-to-handset mesh where the asymmetry bites.
+
+**What that does to the numbers.** In a mixed-platform neighbourhood with phones
+in pockets, the effective topology is sparser than the reference scenario models
+— how much sparser depends entirely on the local platform mix, which no
+simulation can tell you. The two runs bracket it:
+
+| | Delivery |
+|---|---|
+| `reference` — the phone mesh works between all handsets | ~71% |
+| `sparse` — handsets effectively cannot reach each other | ~5% |
+
+The truth for a real deployment sits between those, and **it is a measurement,
+not a modelling exercise**. Step 2 of the phase 5 field test plan (§9) is what
+produces it: four handsets, both platforms, foreground and background,
+recording who discovers whom.
+
+Until that measurement exists, quote the 71% as *"what the platform achieves
+when the mesh layer works"* and never as a coverage prediction. The realistic
+deployment model in the meantime is a support post with a companion radio as the
+anchor, with handset-to-handset relaying as reinforcement where the platform
+combination allows it — see `docs/operations/DEPLOYMENT.md` §6.
+
 **Read this honestly.** At the reference density, delivery is limited by
 *topology and loss*, not by congestion — which is why all four priority classes
 land within a few points of each other. That is the correct result for an
@@ -219,8 +264,10 @@ Stating this is the point of the section.
    validates the codec against the *document*, not against the firmware. Nothing
    replaces a Heltec or RAK board — phase 5.
 2. **Real BLE between two phones.** The native peripheral modules cannot be
-   exercised in CI. Their platform constraints are documented; their behaviour
-   is a field question.
+   exercised in CI, and the simulator assumes a mesh layer that the operating
+   systems do not deliver in every platform combination. This is the largest
+   single unknown in the whole platform, and every delivery figure above rests
+   on it — see "What these figures assume" in §7.
 3. **Flutter UI tests.** The pure-Dart logic is fully tested; widget tests are
    not written for this proof of concept.
 4. **AirLink itself.** No public interface exists.
@@ -232,18 +279,57 @@ Stating this is the point of the section.
 
 ## 9. Phase 5 field test plan
 
+Two of these steps are not "does the feature work" checks — they are
+**measurements that replace an assumption in this document**. They are marked,
+and they should be done first, because every delivery figure above depends on
+them.
+
 | Step | Method | Pass criterion |
 |---|---|---|
 | 1 | Flash two MeshCore radios; verify the app pairs and reads device info | Model and firmware version appear in the app |
-| 2 | Send a P1 between two handsets with all radios off except Bluetooth | Received within 30 s, shown as unverified |
-| 3 | Enrol both handsets at a support post; repeat | Received and shown as **verified** |
-| 4 | Bridge to LoRa; send from 1 km away | Received at the gateway within 60 s |
-| 5 | Acknowledge from the dashboard | Handset shows MELDING ONTVANGEN |
-| 6 | Walk out of range, send, walk back | Delivered on return, without user action |
-| 7 | Background both handsets for 2 hours | Relay still functioning; measure battery |
-| 8 | Fragment test: 400-byte bulletin over LoRa | Reassembled correctly |
-| 9 | Partition test: separate the two halves for 10 minutes | Carry-forward delivers on reunion |
-| 10 | Duty-cycle measurement | Record actual datagrams/minute; feed back into the simulator |
+| **2** | **Discovery matrix (measurement).** Four handsets — two iOS, two Android — every pairing, foreground and background, with a stopwatch | A filled table of who discovers whom and how fast. See below |
+| 3 | Send a P1 between two handsets with all radios off except Bluetooth | Received within 30 s, shown as unverified |
+| 4 | Enrol both handsets at a support post; repeat | Received and shown as **verified** |
+| 5 | Bridge to LoRa; send from 1 km away | Received at the gateway within 60 s |
+| 6 | Acknowledge from the dashboard | Handset shows MELDING ONTVANGEN |
+| 7 | Walk out of range, send, walk back | Delivered on return, without user action |
+| 8 | Background both handsets for 2 hours | Relay still functioning; measure battery |
+| 9 | Fragment test: 400-byte bulletin over LoRa | Reassembled correctly |
+| 10 | Partition test: separate the two halves for 10 minutes | Carry-forward delivers on reunion |
+| **11** | **Duty-cycle measurement.** Record actual datagrams/minute achieved per node | A number to replace the assumed 12/minute |
 
-Step 10 matters most: it replaces the simulator's assumed airtime budget with a
-measured one, and every delivery-ratio figure in this document depends on it.
+### Step 2 — the discovery matrix
+
+This is the measurement that decides the deployment model. Fill it in:
+
+| From \ To | iOS fg | iOS bg | Android fg | Android bg | Radio |
+|---|---|---|---|---|---|
+| iOS foreground | | | | | |
+| iOS background | | | | | |
+| Android foreground | | | | | |
+| Android background | | | | | |
+
+Record time-to-discovery, not just yes/no: a link that takes four minutes to
+form is a different thing operationally from one that takes four seconds, and
+both count as "works" in a naive test.
+
+**The expected result, from the platform constraints in
+`docs/research/PHASE0-DECISIONS.md` §1.3, is that the iOS-background /
+Android row fails.** If it does, the coverage model is "around a post with a
+radio" rather than "across a neighbourhood", and
+`docs/operations/DEPLOYMENT.md` §6 already says so. If it unexpectedly
+succeeds, the reference simulation becomes a realistic prediction rather than
+an upper bound — so a positive result is as valuable as a negative one, and
+either way it must be written back into §7 of this document.
+
+### Step 11 — the duty-cycle measurement
+
+The simulator assumes 12 datagrams per minute per node. The real figure depends
+on spreading factor, bandwidth and regional regulation, and delivery is more
+sensitive to it than to any other parameter. Measure it, then re-run:
+
+```bash
+python -m remp_simulator --scenario reference   # with lora_units_per_minute updated
+```
+
+and replace the reference table in §7 with the result.

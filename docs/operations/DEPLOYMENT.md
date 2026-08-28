@@ -184,20 +184,31 @@ failure mode.
 
 Say this to whoever is deciding to deploy it.
 
-1. **It has not been tested against real MeshCore hardware.** The adapter is
+1. **The coverage model is "around a support post", not "across a
+   neighbourhood".** A handset talking to a companion radio works on both
+   platforms. Handset-to-handset relaying does *not* work between a
+   backgrounded iOS device and an Android one — the operating systems prevent
+   it, not this code (`docs/research/PHASE0-DECISIONS.md` §1.3). So plan
+   coverage as the radius around each post that has a radio, with phone-to-phone
+   relaying as reinforcement where the platform mix allows it. The simulator's
+   71% delivery figure assumes a working phone mesh and is therefore an upper
+   bound; measure the real discovery matrix before promising coverage to
+   anyone. See `docs/testing/TESTPLAN.md` §7.
+
+2. **It has not been tested against real MeshCore hardware.** The adapter is
    written from the published specification and tested against a simulator built
    from the same specification. That validates the codec against the *document*.
    Phase 5 is the field test, and it is not optional before operational use.
-2. **AirLink is not integrated.** No public interface exists. Phone-to-phone uses
+3. **AirLink is not integrated.** No public interface exists. Phone-to-phone uses
    this project's own Bluetooth link; the MeshCore side is real and documented.
-3. **It is not a replacement for 112.** It is what exists when 112 cannot be
+4. **It is not a replacement for 112.** It is what exists when 112 cannot be
    reached. Any deployment must say so, loudly, in the app and in the material
    given to citizens.
-4. **Per-person accountability is limited.** API tokens are per role, not per
+5. **Per-person accountability is limited.** API tokens are per role, not per
    person. The audit log records the actor a client claims. Per-person tokens
    need key distribution, which needs the online authority an offline system
    does not have.
-5. **Metadata is not private.** Anyone with a radio in range learns the shape of
+6. **Metadata is not private.** Anyone with a radio in range learns the shape of
    an incident even without reading a payload. This was traded deliberately for
    the ability of any passing handset to carry a stranger's call for help.
    Whoever signs off on deployment needs to know that.

@@ -48,9 +48,9 @@ Being precise about this is the point.
 | **Cryptography** | Ed25519 identities, group keys with HKDF rotation, sliding-window replay protection |
 | **Gateway, API, dashboard** | Implemented; the dashboard makes no external requests at all, asserted by a test |
 | **Mobile app** | Flutter, built on a fully tested pure-Dart protocol package. Native BLE peripheral modules for both platforms |
-| **Simulator** | The brief's reference scale: 100 phones, 20 AirLink nodes, 5 posts, 3 gateways, 10 repeaters, 1 DARES gateway |
+| **Simulator** | The brief's reference scale: 100 phones, 20 AirLink nodes, 5 posts, 3 gateways, 10 repeaters, 1 DARES gateway. Its figures assume a working phone-to-phone mesh — an upper bound, not a coverage prediction ([why](docs/testing/TESTPLAN.md#what-these-figures-assume--read-this-before-quoting-them)) |
 | **AirLink** | **NOT YET PUBLICLY IMPLEMENTABLE.** No SDK, BLE profile or packet format is published for third parties. Abstracted behind a five-method backend, simulated for development, and reported as unavailable *with the reason* everywhere it appears |
-| **Real hardware** | **Not tested.** The MeshCore adapter is validated against the specification, not against firmware. Phase 5 |
+| **Real hardware** | **Not tested.** The MeshCore adapter is validated against the specification, not against firmware. Handset-to-handset BLE does not work between a backgrounded iOS device and an Android one — an OS limitation, and the largest unknown here. Phase 5 |
 | **DARES, satellite, Winlink** | Planned. Registered as unavailable with reasons, so they are visible rather than absent |
 
 ---
